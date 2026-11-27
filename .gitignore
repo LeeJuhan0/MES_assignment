@@ -1,7 +1,12 @@
 .DS_Store
-.idea/
-.gradle/
+.gradle
 build/
 out/
+bin/
+.idea
 *.iml
+*.iws
+*.ipr
+.vscode/
 .env
+!gradle/wrapper/gradle-wrapper.jar

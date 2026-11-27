@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:oracle:thin:@//localhost:1521/FREEPDB1
+    username: mes
+    password: mes_local
+  rabbitmq:
+    host: localhost
+    username: mes
+    password: mes_local
+
+mes:
+  simulator:
+    enabled: true
