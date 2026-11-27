@@ -116,7 +116,7 @@ LOT 추적
 
 | 항목 | 결정 | 이유 |
 |---|---|---|
-| 언어, 프레임워크 | Java 21, Spring Boot | 수집한 Java 계열 MES 공고의 공통 스택 |
+| 언어, 프레임워크 | Java 21, Spring Boot 4.1 | 수집한 Java 계열 MES 공고의 공통 스택 |
 | DB | Oracle Free 23ai | 공고에 Oracle 명시가 많고 ARM 컨테이너 제공 |
 | 데이터 접근 | Spring Data JPA | 엔티티가 상태 전이를 소유하는 구조에 맞음, 집계는 JPQL과 네이티브 쿼리 |
 | 스키마 관리 | Flyway | 스키마 변경 이력을 코드로 남김 |
@@ -127,7 +127,7 @@ LOT 추적
 
 코드 구조
 
-도메인별 패키지 안에 controller, service, repository, model, dto 계층 폴더를 둔다. 상세는 `docs/코드 아키텍처.md`, 작성 규칙은 `docs/코드 컨벤션.md` 를 따른다.
+도메인별 패키지 안에 controller, service, repository, model, dto 계층 폴더를 둔다. 상세는 `docs/코드 아키텍처.md`, 작성 규칙은 `docs/코드 컨벤션.md`, 화면 규칙은 `docs/design/디자인 시스템.md` 를 따른다.
 
 모듈
 
