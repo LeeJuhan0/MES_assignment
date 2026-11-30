@@ -1,13 +1,9 @@
 spring:
   datasource:
-    url: jdbc:oracle:thin:@//localhost:1521/FREEPDB1
+    url: jdbc:postgresql://localhost:5432/mes
     username: mes
     password: mes_local
   rabbitmq:
     host: localhost
     username: mes
     password: mes_local
-
-mes:
-  simulator:
-    enabled: true

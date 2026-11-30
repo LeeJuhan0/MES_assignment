@@ -1,28 +1,30 @@
 services:
-  oracle:
-    image: gvenzl/oracle-free:23-slim
+  postgres:
+    image: postgres:17
     environment:
-      ORACLE_PASSWORD: mes_local
-      APP_USER: mes
-      APP_USER_PASSWORD: mes_local
+      POSTGRES_DB: mes
+      POSTGRES_USER: mes
+      POSTGRES_PASSWORD: mes_local
     ports:
-      - "1521:1521"
+      - "5432:5432"
     volumes:
-      - oracle-data:/opt/oracle/oradata
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "healthcheck.sh"]
-      interval: 10s
-      timeout: 5s
+      test: ["CMD-SHELL", "pg_isready -U mes -d mes"]
+      interval: 5s
+      timeout: 3s
       retries: 20
 
   rabbitmq:
     image: rabbitmq:4-management
+    command: sh -c "rabbitmq-plugins enable --offline rabbitmq_mqtt && exec docker-entrypoint.sh rabbitmq-server"
     environment:
       RABBITMQ_DEFAULT_USER: mes
       RABBITMQ_DEFAULT_PASS: mes_local
     ports:
       - "5672:5672"
+      - "1883:1883"
       - "15672:15672"
 
 volumes:
-  oracle-data:
+  postgres-data:

@@ -23,5 +23,3 @@ spring:
 mes:
   worker:
     enabled: true
-  simulator:
-    enabled: false
