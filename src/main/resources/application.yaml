@@ -17,3 +17,7 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+
+logging:
+  pattern:
+    level: "%5p [%X{traceId:-}]"
