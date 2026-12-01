@@ -10,3 +10,4 @@ bin/
 .vscode/
 .env
 !gradle/wrapper/gradle-wrapper.jar
+docs/AI 작업 기록.md
