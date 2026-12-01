@@ -11,6 +11,9 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  jackson:
+    deserialization:
+      accept-float-as-int: false
   flyway:
     enabled: true
     locations: classpath:db/migration
