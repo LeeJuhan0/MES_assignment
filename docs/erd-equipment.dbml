@@ -1,0 +1,149 @@
+Project mini_mes_equipment {
+  database_type: 'SQLite'
+  Note: '설비 PC 의 로컬 DB. 설비 한 대에 파일 하나이고 MES 서버가 꺼져도 혼자 동작한다. PK 컬럼명은 전 테이블 id. MES 와는 FK 가 없고 item_code, lot_number 같은 업무 키를 값으로 주고받는다. 설비가 하나뿐이라 equipment_id 컬럼이 없다. 이력 테이블은 추가만 하고 종류마다 따로 둔다. 시각은 UTC ISO 문자열로 저장한다. 로드맵 6단계.'
+}
+
+Enum io_kind {
+  COIL             [note: '화면에서 설비로 쓰는 비트. 시작, 정지, 리셋, 수동 출력']
+  DISCRETE_INPUT   [note: '설비에서 읽는 비트. 센서 입력, 인터락']
+  INPUT_REGISTER   [note: '설비에서 읽는 값. 상태, 알람 코드, 온도, 압력, 카운트']
+  HOLDING_REGISTER [note: '화면에서 설비로 쓰는 값. 레시피 설정값']
+}
+
+Enum alarm_severity {
+  WARNING [note: '경알람. 표시만 하고 계속 가동']
+  FAULT   [note: '중알람. 설비 정지']
+}
+
+Enum machine_state {
+  IDLE    [note: '대기']
+  RUNNING [note: '가동']
+  ALARM   [note: '알람']
+  STOPPED [note: '정지']
+}
+
+Enum operation_action {
+  START
+  STOP
+  RESET
+  MANUAL_OUTPUT   [note: '수동 조작 화면에서 출력 켜고 끄기']
+  RECIPE_SAVE
+  RECIPE_DOWNLOAD [note: '레시피를 설비로 내려보내기']
+}
+
+// ── 마스터 ───────────────────────────────────────────
+
+Table recipe {
+  id                   integer      [pk, increment]
+  code                 varchar(50)  [unique, not null]
+  name                 varchar(100) [not null]
+  item_code            varchar(50)  [not null, note: 'MES 의 item.code 와 같은 값. FK 아님']
+  temperature_setpoint real         [not null]
+  pressure_setpoint    real         [not null]
+  cycle_time_ms        integer      [not null]
+  created_at           datetime     [not null]
+  updated_at           datetime     [not null]
+
+  Note: '설정값 종류가 고정이라 파라미터 테이블로 나누지 않고 컬럼으로 둔다'
+}
+
+Table alarm {
+  id          integer        [pk, increment]
+  code        integer        [unique, not null, note: '설비가 입력 레지스터로 보내는 알람 코드']
+  name        varchar(100)   [not null]
+  severity    alarm_severity [not null]
+  description varchar(500)   [not null, note: '원인과 조치 방법']
+  created_at  datetime       [not null]
+  updated_at  datetime       [not null]
+}
+
+Table io_point {
+  id          integer      [pk, increment]
+  kind        io_kind      [not null]
+  address     integer      [not null, note: 'Modbus 주소']
+  name        varchar(100) [not null, note: '화면에 보이는 신호 이름']
+  description varchar(500)
+  created_at  datetime     [not null]
+  updated_at  datetime     [not null]
+
+  indexes {
+    (kind, address) [unique, name: 'uk_io_point_kind_address']
+  }
+
+  Note: 'Modbus 주소표. 수동 조작 화면이 이 표로 신호 목록을 그린다'
+}
+
+// ── 이력 (추가만) ────────────────────────────────────
+
+Table alarm_history {
+  id          integer     [pk, increment]
+  alarm_id    integer     [not null, ref: > alarm.id]
+  lot_number  varchar(30) [note: '발생 때 작업 중이던 LOT']
+  occurred_at datetime    [not null]
+  cleared_at  datetime    [note: '리셋한 시각. 발생 중이면 NULL']
+  created_at  datetime    [not null]
+
+  indexes {
+    occurred_at [name: 'ix_alarm_history_occurred']
+  }
+
+  Note: '리셋 때 cleared_at 한 번만 채운다'
+}
+
+Table machine_state_history {
+  id         integer       [pk, increment]
+  state      machine_state [not null]
+  reason     varchar(200)  [note: '정지나 알람 사유']
+  recipe_id  integer       [ref: > recipe.id, note: '그때 적용 중이던 레시피']
+  lot_number varchar(30)
+  started_at datetime      [not null]
+  ended_at   datetime      [note: '다음 상태로 바뀐 시각. 현재 상태면 NULL']
+  message_id   varchar(36)   [unique, not null, note: 'MES 로 보내는 상태 변화 메시지의 UUID. 다시 보낼 때도 같은 값']
+  published_at datetime      [note: 'MES 로 발행한 시각. 못 보냈으면 NULL']
+  created_at datetime      [not null]
+
+  indexes {
+    started_at [name: 'ix_machine_state_history_started']
+  }
+}
+
+Table operation_history {
+  id            integer          [pk, increment]
+  operator_name varchar(50)      [not null]
+  action        operation_action [not null]
+  target        varchar(100)     [note: '신호 이름이나 레시피 코드를 값으로 저장']
+  value         varchar(100)     [note: '쓴 값']
+  occurred_at   datetime         [not null]
+  created_at    datetime         [not null]
+
+  Note: '작업자가 누른 조작 기록. 문제가 났을 때 누가 무엇을 했는지 본다'
+}
+
+Table telemetry_history {
+  id               integer  [pk, increment]
+  temperature      real     [not null]
+  pressure         real     [not null]
+  production_count integer  [not null]
+  measured_at      datetime [unique, not null]
+  published_at     datetime [note: 'MES 로 발행한 시각. 못 보냈으면 NULL']
+  created_at       datetime [not null]
+
+  indexes {
+    published_at [name: 'ix_telemetry_history_published']
+  }
+
+  Note: '1초에 한 행. MES 가 꺼져 있으면 쌓아 두었다가 연결되면 published_at 이 NULL 인 행부터 보낸다. 7일 보관 후 삭제'
+}
+
+TableGroup master {
+  recipe
+  alarm
+  io_point
+}
+
+TableGroup history {
+  alarm_history
+  machine_state_history
+  operation_history
+  telemetry_history
+}

@@ -21,9 +21,9 @@
 | 순서 | 동작 | 누가 | 바뀌는 데이터 |
 |---|---|---|---|
 | 1 | 작업지시 발행 | 생산관리자 | `work_order` 1행, `lot` N행(대기, 첫 공정), `lot_history` N행 |
-| 2 | 작업 시작 | 작업자 | `stock` 자재 차감, `stock_ledger` 추가, `lot` 진행 중, `lot_history` 추가 |
+| 2 | 작업 시작 | 작업자 | `stock` 자재 차감, `stock_history` 추가, `lot` 진행 중, `lot_history` 추가 |
 | 3 | 작업 완료 | 작업자 | `lot` 양품 수량과 다음 공정 대기, `lot_history` 추가 |
-| 4 | 마지막 공정 완료 | 작업자 | `lot` 완료, `stock` 완제품 증가, `stock_ledger` 추가 |
+| 4 | 마지막 공정 완료 | 작업자 | `lot` 완료, `stock` 완제품 증가, `stock_history` 추가 |
 | 5 | 이력 조회 | 누구나 | 읽기만 |
 
 2번과 3번은 공정 수만큼 반복한다.
@@ -66,7 +66,7 @@
 | `lot` | LOT | 번호, 작업지시, 수량, 현재 공정, 상태, 버전 |
 | `lot_history` | LOT 에 일어난 일 한 건 | LOT, 공정, 설비, 작업자, 동작, 양품 수, 불량 수, 시각 |
 | `stock` | 품목의 현재고 | 품목, 수량 |
-| `stock_ledger` | 재고 변동 한 건 | 품목, 증감량, 사유, LOT, 시각 |
+| `stock_history` | 재고 변동 한 건 | 품목, 증감량, 사유, LOT, 시각 |
 
 `item`, `process`, `equipment`, `bom` 은 화면 없이 초기 데이터로 넣는다.
 
@@ -109,10 +109,12 @@ WAITING → IN_PROGRESS → WAITING(다음 공정) → ... → COMPLETED
 | GET | `/api/v1/lots` | 공정과 상태로 LOT 목록 |
 | POST | `/api/v1/lots/{id}/start` | 작업 시작 |
 | POST | `/api/v1/lots/{id}/complete` | 작업 완료 |
-| GET | `/api/v1/lots/{id}/histories` | LOT 이력 |
+| GET | `/api/v1/lots/trace` | LOT 번호로 이력 조회 |
 | GET | `/api/v1/stocks` | 현재고 |
-| GET | `/api/v1/stocks/{itemId}/ledgers` | 재고 변동 내역 |
+| GET | `/api/v1/stocks/{itemId}/histories` | 재고 변동 내역 |
 | POST | `/api/v1/stocks/{itemId}/receipts` | 자재 입고 |
+
+화면이 쓰는 조회 API 와 요청, 응답, 오류 코드는 `API 명세서.md` 에 있다. 테이블은 `erd.dbml` 을 따른다.
 
 ## 구현 결정
 
