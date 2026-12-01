@@ -1,9 +1,10 @@
 import * as store from '../mocks/store'
 import * as data from '../mocks/data'
-import type { AssistantAnswer, Report } from './types'
+import { ApiError } from './types'
+import type { AssistantAnswer, Report, Stock, StockHistory } from './types'
 
 export const connected = {
-  stocks: false,
+  stocks: true,
   workOrders: false,
   lots: false,
   lotHistory: false,
@@ -27,13 +28,28 @@ function mock<T>(fn: () => T): Promise<T> {
   })
 }
 
+const REASON_LABEL: Record<string, string> = { RECEIPT: '입고', CONSUME: '공정 투입', PRODUCE: '완제품 입고' }
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const body = await fetch(`/api/v1${path}`, { ...init, headers: { 'Content-Type': 'application/json' } })
+    .then((res) => res.json())
+    .catch(() => {
+      throw new ApiError('NETWORK_ERROR', '서버에 연결할 수 없습니다.')
+    })
+  if (body.error) throw new ApiError(body.error.code, body.error.message)
+  return body.data
+}
+const list = <T>(path: string) => request<{ items: T[] }>(path).then((body) => body.items)
+
 export const getItems = () => mock(() => store.items)
 export const getProcesses = () => mock(() => store.processes)
 export const getEquipments = () => mock(() => store.equipments)
 
-export const getStocks = () => mock(() => store.listStocks())
-export const getStockLedgers = (itemId: number) => mock(() => store.listLedgers(itemId))
-export const receiveStock = (itemId: number, quantity: number) => mock(() => store.receive(itemId, quantity))
+export const getStocks = () => list<Stock>('/stocks')
+export const getStockHistories = (itemId: number) =>
+  list<StockHistory>(`/stocks/${itemId}/histories`).then((items) => items.map((h) => ({ ...h, reason: REASON_LABEL[h.reason] ?? h.reason })))
+export const receiveStock = (itemId: number, quantity: number) =>
+  request<Stock>(`/stocks/${itemId}/receipts`, { method: 'POST', body: JSON.stringify({ quantity }) })
 
 export const getWorkOrders = () => mock(() => store.listWorkOrders())
 export const checkMaterials = (itemId: number, quantity: number) => mock(() => store.checkMaterials(itemId, quantity))

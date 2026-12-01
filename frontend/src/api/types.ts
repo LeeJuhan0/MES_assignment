@@ -8,7 +8,7 @@ export interface Item { id: number; code: string; name: string; type: ItemType; 
 export interface Process { id: number; code: string; name: string; sequence: number }
 export interface Equipment { id: number; name: string; processId: number }
 export interface Stock { itemId: number; itemCode: string; itemName: string; type: ItemType; unit: string; quantity: number; safetyQuantity: number }
-export interface StockLedger { id: number; itemId: number; delta: number; reason: string; lotNumber: string | null; occurredAt: string }
+export interface StockHistory { id: number; itemId: number; delta: number; reason: string; lotNumber: string | null; occurredAt: string }
 export interface WorkOrder { id: number; orderNumber: string; itemName: string; quantity: number; dueDate: string; createdAt: string; lotCount: number; completedLotCount: number; goodQuantity: number; progress: number }
 export interface MaterialCheck { itemId: number; itemName: string; unit: string; required: number; available: number; shortage: number }
 export interface Lot { id: number; lotNumber: string; workOrderNumber: string; itemName: string; quantity: number; processId: number | null; processName: string; status: LotStatus; equipmentName: string | null; startedAt: string | null }

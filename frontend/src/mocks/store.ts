@@ -1,5 +1,5 @@
 import { ApiError } from '../api/types'
-import type { Equipment, Item, Lot, LotHistory, LotStatus, MaterialCheck, Process, Stock, StockLedger, WorkOrder } from '../api/types'
+import type { Equipment, Item, Lot, LotHistory, LotStatus, MaterialCheck, Process, Stock, StockHistory, WorkOrder } from '../api/types'
 
 interface Bom { productId: number; processId: number; materialId: number; perUnit: number }
 interface LotRow { id: number; lotNumber: string; workOrderId: number; itemId: number; quantity: number; processId: number | null; status: LotStatus; equipmentId: number | null; startedAt: string | null }
@@ -34,7 +34,7 @@ const boms: Bom[] = [
 const safety: Record<number, number> = { 1: 3000, 2: 600, 3: 0, 4: 0 }
 
 let stock: Record<number, number>
-let ledgers: StockLedger[]
+let ledgers: StockHistory[]
 let orders: OrderRow[]
 let lots: LotRow[]
 let histories: LotHistory[]
@@ -73,7 +73,7 @@ reset()
 export function listStocks(): Stock[] {
   return items.map((i) => ({ itemId: i.id, itemCode: i.code, itemName: i.name, type: i.type, unit: i.unit, quantity: stock[i.id], safetyQuantity: safety[i.id] }))
 }
-export function listLedgers(itemId: number): StockLedger[] {
+export function listLedgers(itemId: number): StockHistory[] {
   return ledgers.filter((l) => l.itemId === itemId)
 }
 export function receive(itemId: number, quantity: number) {

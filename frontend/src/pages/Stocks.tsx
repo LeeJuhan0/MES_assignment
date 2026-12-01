@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { connected, getStockLedgers, getStocks, receiveStock } from '../api'
+import { connected, getStockHistories, getStocks, receiveStock } from '../api'
 import { Icon } from '../components/Icon'
 import { Button, Card, Chip, Field, Modal, PageHead, errorMessage, fmt, fmtTime, useLoad, useToast } from '../components/ui'
 
@@ -7,7 +7,7 @@ export function Stocks() {
   const toast = useToast()
   const [stocks, reloadStocks] = useLoad(getStocks)
   const [selected, setSelected] = useState(1)
-  const [ledgers, reloadLedgers] = useLoad(() => getStockLedgers(selected), [selected])
+  const [histories, reloadHistories] = useLoad(() => getStockHistories(selected), [selected])
   const [open, setOpen] = useState(false)
   const [quantity, setQuantity] = useState('')
   const [error, setError] = useState('')
@@ -21,7 +21,7 @@ export function Stocks() {
       setQuantity('')
       setError('')
       reloadStocks()
-      reloadLedgers()
+      reloadHistories()
     } catch (e) {
       setError(errorMessage(e))
     }
@@ -54,8 +54,8 @@ export function Stocks() {
           </table>
         </div>
         <Card title={`${current?.itemName ?? ''} 변동 내역`}>
-          {ledgers?.length === 0 && <div className="empty">변동 내역이 없습니다</div>}
-          {ledgers?.map((l) => (
+          {histories?.length === 0 && <div className="empty">변동 내역이 없습니다</div>}
+          {histories?.map((l) => (
             <div key={l.id} className="kv">
               <span>{l.reason}{l.lotNumber && <> · {l.lotNumber}</>}<div className="caption">{fmtTime(l.occurredAt)}</div></span>
               <span className={`num ${l.delta > 0 ? 'up' : 'down'}`}>{l.delta > 0 ? '+' : ''}{fmt(l.delta)}{current?.unit}</span>
