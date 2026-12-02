@@ -1,11 +1,11 @@
 import * as store from '../mocks/store'
 import * as data from '../mocks/data'
 import { ApiError } from './types'
-import type { AssistantAnswer, Report, Stock, StockHistory } from './types'
+import type { AssistantAnswer, Item, MaterialCheck, Report, Stock, StockHistory, WorkOrder } from './types'
 
 export const connected = {
   stocks: true,
-  workOrders: false,
+  workOrders: true,
   lots: false,
   lotHistory: false,
   equipment: false,
@@ -41,7 +41,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 const list = <T>(path: string) => request<{ items: T[] }>(path).then((body) => body.items)
 
-export const getItems = () => mock(() => store.items)
+export const getItems = () => list<Item>('/items')
 export const getProcesses = () => mock(() => store.processes)
 export const getEquipments = () => mock(() => store.equipments)
 
@@ -51,9 +51,10 @@ export const getStockHistories = (itemId: number) =>
 export const receiveStock = (itemId: number, quantity: number) =>
   request<Stock>(`/stocks/${itemId}/receipts`, { method: 'POST', body: JSON.stringify({ quantity }) })
 
-export const getWorkOrders = () => mock(() => store.listWorkOrders())
-export const checkMaterials = (itemId: number, quantity: number) => mock(() => store.checkMaterials(itemId, quantity))
-export const createWorkOrder = (itemId: number, quantity: number, dueDate: string, workerName: string) => mock(() => store.createWorkOrder(itemId, quantity, dueDate, workerName))
+export const getWorkOrders = () => list<WorkOrder>('/work-orders')
+export const checkMaterials = (itemId: number, quantity: number) => list<MaterialCheck>(`/work-orders/material-check?itemId=${itemId}&quantity=${quantity}`)
+export const createWorkOrder = (itemId: number, quantity: number, dueDate: string, workerName: string) =>
+  request<WorkOrder>('/work-orders', { method: 'POST', body: JSON.stringify({ itemId, quantity, dueDate, workerName }) })
 
 export const getLots = (processId: number) => mock(() => store.listLots(processId))
 export const getLotCounts = () => mock(() => store.countLots())
