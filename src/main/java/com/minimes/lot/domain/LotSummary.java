@@ -1,0 +1,41 @@
+package com.minimes.lot.domain;
+
+import com.minimes.master.domain.ProcessModel;
+import java.util.List;
+
+/** 작업지시 하나의 LOT 집계, LOT 수와 완료 수와 양품 합계와 진행률 */
+public record LotSummary(int lotCount, int completedLotCount, int goodQuantity, int progress) {
+
+    public static final LotSummary EMPTY = new LotSummary(0, 0, 0, 0);
+
+    /** LOT 들이 끝낸 공정 수로 진행률 계산 */
+    public static LotSummary of(List<LotModel> lots, List<ProcessModel> processes) {
+        if (lots.isEmpty()) {
+            return EMPTY;
+        }
+        List<LotModel> completed = lots.stream()
+                .filter(lot -> lot.getStatus() == LotStatusEnum.COMPLETED)
+                .toList();
+        int goodQuantity = completed.stream().mapToInt(LotModel::getQuantity).sum();
+        double steps =
+                lots.stream().mapToDouble(lot -> finishedSteps(lot, processes)).sum();
+        int progress = (int) Math.round(steps / (lots.size() * processes.size()) * 100);
+        return new LotSummary(lots.size(), completed.size(), goodQuantity, progress);
+    }
+
+    /** LOT 이 끝낸 공정 수, 진행 중인 공정은 0.5 */
+    private static double finishedSteps(LotModel lot, List<ProcessModel> processes) {
+        if (lot.getStatus() == LotStatusEnum.COMPLETED) {
+            return processes.size();
+        }
+        int sequence = processes.stream()
+                .filter(process -> process.getId().equals(lot.getProcessId()))
+                .findFirst()
+                .orElseThrow()
+                .getSequence();
+        if (lot.getStatus() == LotStatusEnum.IN_PROGRESS) {
+            return sequence - 0.5;
+        }
+        return sequence - 1;
+    }
+}

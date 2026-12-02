@@ -1,0 +1,17 @@
+package com.minimes.workorder.repository;
+
+import com.minimes.workorder.domain.WorkOrderModel;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+/** 작업지시 저장과 조회 */
+public interface WorkOrderRepository extends JpaRepository<WorkOrderModel, Long> {
+
+    /** 작업지시 번호 시퀀스의 다음 값 */
+    @Query(value = "select nextval('work_order_number_seq')", nativeQuery = true)
+    long nextNumber();
+
+    /** 작업지시 전체 조회, 최근 발행 순 */
+    List<WorkOrderModel> findAllByOrderByIdDesc();
+}
