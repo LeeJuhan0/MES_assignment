@@ -174,7 +174,7 @@
 | 필드 | 타입 | 설명 |
 |---|---|---|
 | `id` | number | 작업지시 식별자 |
-| `orderNumber` | string | `WO-yyyyMMdd-nnn` |
+| `orderNumber` | string | `WO-yyyyMMdd-nnn`, 일련번호는 날짜가 바뀌어도 이어짐 |
 | `itemName` | string | 품목 이름 |
 | `quantity` | number | 지시 수량 |
 | `dueDate` | string | 납기 |
@@ -188,7 +188,7 @@
 
 ### GET /work-orders/material-check
 
-발행하려는 수량에 필요한 자재와 현재고를 비교한다. 재고를 바꾸지 않는다.
+발행하려는 수량에 필요한 자재와 현재고를 비교한다. 재고를 바꾸지 않는다. 같은 자재를 여러 공정에서 쓰면 합쳐서 자재 식별자 순서로 내려준다.
 
 | 쿼리 | 타입 | 필수 | 설명 |
 |---|---|---|---|
@@ -216,7 +216,7 @@
 | 요청 필드 | 타입 | 필수 | 제약 |
 |---|---|---|---|
 | `itemId` | number | 예 | 완제품 |
-| `quantity` | number | 예 | 1 이상의 정수 |
+| `quantity` | number | 예 | 1 이상 100,000 이하의 정수 |
 | `dueDate` | string | 예 | 날짜 |
 | `workerName` | string | 예 | 1자 이상 50자 이하 |
 
@@ -231,8 +231,8 @@
 
 | 상태 | code | 경우 |
 |---|---|---|
-| 400 | `INVALID_QUANTITY` | 수량이 1 미만이거나 정수가 아님 |
-| 400 | `INVALID_DUE_DATE` | 납기가 없거나 날짜 형식이 아님 |
+| 400 | `INVALID_QUANTITY` | 수량이 1 미만 |
+| 400 | `VALIDATION_FAILED` | 수량이 정수가 아니거나 100,000 초과, 납기가 없거나 날짜 형식이 아님, 작업자 이름이 비었거나 50자 초과 |
 | 404 | `ITEM_NOT_FOUND` | 없는 품목이거나 완제품이 아님 |
 
 ## LOT
@@ -244,7 +244,7 @@ LOT 을 내려주는 API 는 모두 이 형태를 쓴다.
 | 필드 | 타입 | 설명 |
 |---|---|---|
 | `id` | number | LOT 식별자 |
-| `lotNumber` | string | `LOT-yyyyMMdd-nnn` |
+| `lotNumber` | string | `LOT-yyyyMMdd-nnn`, 일련번호는 날짜가 바뀌어도 이어짐 |
 | `workOrderNumber` | string | 작업지시 번호 |
 | `itemName` | string | 품목 이름 |
 | `quantity` | number | 현재 수량 |
