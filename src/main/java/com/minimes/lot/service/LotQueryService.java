@@ -1,9 +1,12 @@
 package com.minimes.lot.service;
 
 import com.minimes.inventory.repository.MaterialLotRepository;
+import com.minimes.lot.domain.LotMaterialInputModel;
+import com.minimes.lot.domain.LotModel;
 import com.minimes.lot.domain.LotStatusEnum;
 import com.minimes.lot.dto.response.LotCountResponse;
 import com.minimes.lot.dto.response.LotResponse;
+import com.minimes.lot.dto.response.LotTraceResponse;
 import com.minimes.lot.repository.LotHistoryRepository;
 import com.minimes.lot.repository.LotInspectionRepository;
 import com.minimes.lot.repository.LotMaterialInputRepository;
@@ -52,6 +55,31 @@ public class LotQueryService {
         return LotCountResponse.listOf(
                 processRepository.findAllByOrderBySequenceAsc(),
                 lotRepository.findAllByStatusNot(LotStatusEnum.COMPLETED));
+    }
+
+    /** 최근 LOT 번호 조회, 최신순 100건 */
+    @Transactional(readOnly = true)
+    public List<String> getLotNumbers() {
+        return lotRepository.findTop100ByOrderByIdDesc().stream()
+                .map(LotModel::getLotNumber)
+                .toList();
+    }
+
+    /** LOT 번호로 이력, 투입 원료, 검사 기록 추적 */
+    @Transactional(readOnly = true)
+    public LotTraceResponse trace(String lotNumber) {
+        LotModel lot = lotRepository.getByLotNumber(lotNumber.strip().toUpperCase());
+        List<LotMaterialInputModel> inputs = lotMaterialInputRepository.findAllByLotIdOrderByIdAsc(lot.getId());
+        List<Long> materialLotIds =
+                inputs.stream().map(LotMaterialInputModel::getMaterialLotId).toList();
+        return LotTraceResponse.of(
+                lot,
+                itemRepository.findAll(),
+                routing(),
+                lotHistoryRepository.findAllByLotIdOrderByIdAsc(lot.getId()),
+                inputs,
+                materialLotRepository.findAllById(materialLotIds),
+                lotInspectionRepository.findAllByLotIdOrderByIdAsc(lot.getId()));
     }
 
     private Routing routing() {

@@ -4,6 +4,7 @@ import com.minimes.core.response.ApiResponse;
 import com.minimes.core.response.ListData;
 import com.minimes.lot.dto.response.LotCountResponse;
 import com.minimes.lot.dto.response.LotResponse;
+import com.minimes.lot.dto.response.LotTraceResponse;
 import com.minimes.lot.service.LotQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,5 +32,19 @@ public class LotQueryController {
     @GetMapping("/api/v1/lots/counts")
     public ApiResponse<ListData<LotCountResponse>> getCounts() {
         return ApiResponse.of(ListData.of(lotQueryService.getCounts()));
+    }
+
+    /** 최근 LOT 번호 조회 */
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/lots/numbers")
+    public ApiResponse<ListData<String>> getLotNumbers() {
+        return ApiResponse.of(ListData.of(lotQueryService.getLotNumbers()));
+    }
+
+    /** LOT 번호로 이력 추적 */
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/lots/trace")
+    public ApiResponse<LotTraceResponse> trace(@RequestParam String lotNumber) {
+        return ApiResponse.of(lotQueryService.trace(lotNumber));
     }
 }
