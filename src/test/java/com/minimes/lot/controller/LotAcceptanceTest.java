@@ -103,6 +103,115 @@ class LotAcceptanceTest extends IntegrationTestSupport {
         assertThat(count("lot_history")).isEqualTo(1L);
     }
 
+    @Test
+    void 잘못된_시작과_완료는_거부한다() throws Exception {
+        receiveAll();
+        issue(PAINT_WHITE, 500);
+
+        start(99, 1)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("LOT_NOT_FOUND"));
+        start(1, 2)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("EQUIPMENT_MISMATCH"));
+        complete(1, 500, 0)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("INVALID_LOT_TRANSITION"));
+        start(1, 1).andExpect(status().isOk());
+        start(1, 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("INVALID_LOT_TRANSITION"));
+        complete(1, 400, 50)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("QUANTITY_MISMATCH"));
+        complete(1, -1, 501)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("INVALID_QUANTITY"));
+
+        assertThat(statusOf(1)).isEqualTo("IN_PROGRESS");
+    }
+
+    @Test
+    void 검사에_불합격하면_조색으로_돌아가고_합격하면_충전까지_끝나_완제품이_입고된다() throws Exception {
+        receiveAll();
+        issue(PAINT_GRAY, 400);
+        startAndComplete(1, 1, 400, 0);
+        startAndComplete(1, 2, 400, 0);
+        startAndComplete(1, 4, 400, 0);
+        start(1, 5).andExpect(status().isOk());
+
+        complete(1, 400, 0)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("INSPECTION_VALUE_REQUIRED"));
+        inspect(1, 400, 0, "108.0", "0.50")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.processCode").value("TINTING"))
+                .andExpect(jsonPath("$.data.status").value("WAITING"));
+
+        startAndComplete(1, 4, 400, 0);
+        start(1, 5).andExpect(status().isOk());
+        inspect(1, 396, 4, "101.5", "0.80")
+                .andExpect(jsonPath("$.data.processCode").value("FILLING"));
+        start(1, 6).andExpect(status().isOk());
+        complete(1, 390, 6)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.data.processName").value("완료"))
+                .andExpect(jsonPath("$.data.quantity").value(390));
+
+        assertThat(quantityOf(PAINT_GRAY)).isEqualTo(390L);
+        assertThat(quantityOf(CARBON)).isEqualTo(42L);
+        mockMvc.perform(get("/api/v1/lots/trace?lotNumber=LOT-" + today() + "-001"))
+                .andExpect(jsonPath("$.data.inspections.length()").value(2))
+                .andExpect(jsonPath("$.data.inspections[0].result").value("FAIL"))
+                .andExpect(jsonPath("$.data.inspections[1].result").value("PASS"))
+                .andExpect(jsonPath("$.data.histories.length()").value(15));
+        mockMvc.perform(get("/api/v1/work-orders"))
+                .andExpect(jsonPath("$.data.items[0].progress").value(100))
+                .andExpect(jsonPath("$.data.items[0].goodQuantity").value(390));
+        mockMvc.perform(get("/api/v1/lots/counts"))
+                .andExpect(jsonPath("$.data.items.length()").value(5))
+                .andExpect(jsonPath("$.data.items[4].count").value(0));
+    }
+
+    @Test
+    void 목록과_건수는_공정별_대기와_진행_중_LOT_만_보여준다() throws Exception {
+        receiveAll();
+        issue(PAINT_WHITE, 1000);
+        startAndComplete(1, 1, 500, 0);
+
+        mockMvc.perform(get("/api/v1/lots?processId=1"))
+                .andExpect(jsonPath("$.data.items.length()").value(1))
+                .andExpect(jsonPath("$.data.items[0].id").value(2))
+                .andExpect(jsonPath("$.data.items[0].workOrderNumber").value("WO-" + today() + "-001"))
+                .andExpect(jsonPath("$.data.items[0].itemName").value("수성 페인트 백색"));
+        mockMvc.perform(get("/api/v1/lots/counts"))
+                .andExpect(jsonPath("$.data.items[0].count").value(1))
+                .andExpect(jsonPath("$.data.items[1].processId").value(2))
+                .andExpect(jsonPath("$.data.items[1].count").value(1));
+        mockMvc.perform(get("/api/v1/lots/numbers"))
+                .andExpect(jsonPath("$.data.items[0]").value("LOT-" + today() + "-002"));
+        mockMvc.perform(get("/api/v1/lots/trace?lotNumber=NONE"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("LOT_NOT_FOUND"));
+    }
+
+    @Test
+    void 초기화하면_작업_데이터를_지우고_원료_재고를_초기_입고로_되돌린다() throws Exception {
+        receiveAll();
+        issue(PAINT_WHITE, 500);
+        start(1, 1).andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/demo/reset")).andExpect(status().isNoContent());
+
+        assertThat(count("work_order")).isZero();
+        assertThat(count("lot")).isZero();
+        assertThat(count("material_lot")).isEqualTo(4L);
+        assertThat(quantityOf(RESIN)).isEqualTo(2000L);
+        assertThat(historyCountOf(RESIN)).isEqualTo(1L);
+        issue(PAINT_WHITE, 500).andExpect(jsonPath("$.data.orderNumber").value("WO-" + today() + "-001"));
+    }
+
     private void receiveAll() throws Exception {
         receive(RESIN, 1000);
         receive(TIO2, 1000);
@@ -141,6 +250,15 @@ class LotAcceptanceTest extends IntegrationTestSupport {
         return mockMvc.perform(post("/api/v1/lots/" + lotId + "/complete")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"goodQuantity\":" + good + ",\"defectQuantity\":" + defect + ",\"workerName\":\"이작업\"}"));
+    }
+
+    private ResultActions inspect(int lotId, int good, int defect, String viscosity, String colorDifference)
+            throws Exception {
+        return mockMvc.perform(post("/api/v1/lots/" + lotId + "/complete")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"goodQuantity\":" + good + ",\"defectQuantity\":" + defect
+                        + ",\"workerName\":\"박검사\",\"viscosity\":" + viscosity + ",\"colorDifference\":"
+                        + colorDifference + "}"));
     }
 
     private void startAndComplete(int lotId, int equipmentId, int good, int defect) throws Exception {
