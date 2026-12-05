@@ -55,6 +55,8 @@ Table item {
   updated_at timestamptz  [not null, default: `now()`]
 }
 
+// item 에 pick_policy varchar(10) [not null, default: 'FIFO', note: '원료 LOT 을 꺼내는 순서. FIFO, FEFO'] 추가, V8
+
 Table process {
   id         bigint       [pk, increment]
   code       varchar(50)  [unique, not null]
@@ -69,6 +71,7 @@ Table equipment {
   code       varchar(50)  [unique, not null, note: '업무 키. MQTT 토픽 equipment/{code}/telemetry 에 쓴다']
   name       varchar(100) [not null]
   process_id bigint       [not null, ref: > process.id]
+  capacity_liter int      [note: '탱크 용량. 탱크가 아닌 설비는 비움']
   created_at timestamptz  [not null, default: `now()`]
   updated_at timestamptz  [not null, default: `now()`]
 }
@@ -78,7 +81,7 @@ Table bom {
   product_item_id   bigint      [not null, ref: > item.id, note: '완제품']
   process_id        bigint      [not null, ref: > process.id, note: '자재를 투입하는 공정']
   material_item_id  bigint      [not null, ref: > item.id, note: '자재']
-  quantity_per_unit int         [not null, note: '완제품 한 개당 소요량']
+  quantity_per_unit decimal(10,3) [not null, note: '완제품 1 L 당 원료 kg']
   created_at        timestamptz [not null, default: `now()`]
   updated_at        timestamptz [not null, default: `now()`]
 
@@ -305,12 +308,81 @@ Table notification {
   updated_at  timestamptz       [not null, default: `now()`]
 }
 
+Table material_lot {
+  id                  bigint      [pk, increment]
+  lot_number          varchar(30) [unique, not null, note: '원료 LOT 번호']
+  item_id             bigint      [not null, ref: > item.id, note: '원료']
+  supplier_lot_number varchar(50) [note: '공급사가 붙인 번호']
+  quantity            bigint      [not null, note: '입고 수량']
+  remaining_quantity  bigint      [not null, note: '남은 수량. 0 이상 입고 수량 이하']
+  received_at         timestamptz [not null]
+  expires_on          date        [note: '사용 기한. 먼저 끝나는 것부터 쓴다']
+  created_at          timestamptz [not null, default: `now()`]
+  updated_at          timestamptz [not null, default: `now()`]
+
+  indexes {
+    (item_id, expires_on) [name: 'ix_material_lot_item_expires']
+  }
+
+  Note: '입고 단위의 원료 묶음. 테이블만 있고 API 는 연결 순서 3 에서 붙인다'
+}
+
+Table lot_material_input {
+  id              bigint      [pk, increment]
+  lot_id          bigint      [not null, ref: > lot.id, note: '제품 LOT']
+  material_lot_id bigint      [not null, ref: > material_lot.id, note: '투입한 원료 LOT']
+  process_id      bigint      [not null, ref: > process.id]
+  quantity        bigint      [not null, note: '실제 투입량. 0 초과']
+  worker_name     varchar(50) [not null]
+  occurred_at     timestamptz [not null]
+  created_at      timestamptz [not null, default: `now()`]
+
+  indexes {
+    lot_id [name: 'ix_lot_material_input_lot']
+    material_lot_id [name: 'ix_lot_material_input_material_lot']
+  }
+
+  Note: '제품 LOT 에서 원료 LOT 으로, 원료 LOT 에서 제품 LOT 으로 추적하는 근거'
+}
+
+Table quality_spec {
+  id                   bigint       [pk, increment]
+  item_id              bigint       [not null, ref: - item.id, note: '1:1, 완제품만']
+  viscosity_min        decimal(6,1) [not null, note: '점도 하한, KU']
+  viscosity_max        decimal(6,1) [not null]
+  color_difference_max decimal(4,2) [not null, note: '색차 상한']
+  created_at           timestamptz  [not null, default: `now()`]
+  updated_at           timestamptz  [not null, default: `now()`]
+
+  indexes {
+    item_id [unique, name: 'uk_quality_spec_item']
+  }
+}
+
+Table lot_inspection {
+  id               bigint       [pk, increment]
+  lot_id           bigint       [not null, ref: > lot.id]
+  viscosity        decimal(6,1) [not null]
+  color_difference decimal(4,2) [not null]
+  result           varchar(20)  [not null, note: 'PASS, FAIL']
+  worker_name      varchar(50)  [not null]
+  inspected_at     timestamptz  [not null]
+  created_at       timestamptz  [not null, default: `now()`]
+
+  indexes {
+    (lot_id, id) [name: 'ix_lot_inspection_lot']
+  }
+
+  Note: '검사할 때마다 한 행. 불합격 뒤 조색하고 다시 검사하면 행이 늘어난다'
+}
+
 TableGroup master {
   item
   process
   equipment
   bom
   item_spec
+  quality_spec
 }
 
 TableGroup workorder {
@@ -320,11 +392,14 @@ TableGroup workorder {
 TableGroup lot_tracking {
   lot
   lot_history
+  lot_material_input
+  lot_inspection
 }
 
 TableGroup inventory {
   stock
   stock_history
+  material_lot
 }
 
 TableGroup equipment_collect {

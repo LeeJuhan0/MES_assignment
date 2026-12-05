@@ -120,6 +120,7 @@
 | 요청 필드 | 타입 | 필수 | 제약 |
 |---|---|---|---|
 | `quantity` | number | 예 | 1 이상의 정수 |
+| `expiresOn` | string | 아니오 | 원료 LOT 의 사용 기한, 날짜 |
 
 ```json
 { "quantity": 5000 }
@@ -216,7 +217,7 @@
 | 요청 필드 | 타입 | 필수 | 제약 |
 |---|---|---|---|
 | `itemId` | number | 예 | 완제품 |
-| `quantity` | number | 예 | 1 이상 100,000 이하의 정수 |
+| `quantity` | number | 예 | 1 이상 100,000 이하의 정수. 범위를 벗어나면 `INVALID_QUANTITY` |
 | `dueDate` | string | 예 | 날짜 |
 | `workerName` | string | 예 | 1자 이상 50자 이하 |
 
@@ -231,8 +232,8 @@
 
 | 상태 | code | 경우 |
 |---|---|---|
-| 400 | `INVALID_QUANTITY` | 수량이 1 미만 |
-| 400 | `VALIDATION_FAILED` | 수량이 정수가 아니거나 100,000 초과, 납기가 없거나 날짜 형식이 아님, 작업자 이름이 비었거나 50자 초과 |
+| 400 | `INVALID_QUANTITY` | 수량이 1 미만이거나 100,000 초과 |
+| 400 | `VALIDATION_FAILED` | 수량이 정수가 아님, 납기가 없거나 날짜 형식이 아님, 작업자 이름이 비었거나 50자 초과 |
 | 404 | `ITEM_NOT_FOUND` | 없는 품목이거나 완제품이 아님 |
 
 ## LOT
@@ -247,8 +248,10 @@ LOT 을 내려주는 API 는 모두 이 형태를 쓴다.
 | `lotNumber` | string | `LOT-yyyyMMdd-nnn`, 일련번호는 날짜가 바뀌어도 이어짐 |
 | `workOrderNumber` | string | 작업지시 번호 |
 | `itemName` | string | 품목 이름 |
+| `unit` | string | 품목 단위 |
 | `quantity` | number | 현재 수량 |
 | `processId` | number, null | 현재 공정. 완료한 LOT 은 `null` |
+| `processCode` | string, null | 현재 공정 코드. 완료한 LOT 은 `null` |
 | `processName` | string | 현재 공정 이름. 완료한 LOT 은 `완료` |
 | `status` | string | `WAITING`, `IN_PROGRESS`, `COMPLETED` |
 | `equipmentName` | string, null | 작업 중인 설비 |
@@ -286,7 +289,8 @@ LOT 을 내려주는 API 는 모두 이 형태를 쓴다.
 
 응답은 바뀐 LOT 한 건이다.
 
-1. 그 공정의 소요 자재를 품목 식별자 오름차순으로 차감한다.
+1. 그 공정의 소요 자재를 품목 식별자 오름차순으로 차감한다. 필요 수량은 소요량에 LOT 수량을 곱해 올림한다.
+4. 차감은 품목의 선택 순서를 따른다. 입고 순 품목은 먼저 입고한 원료 LOT 부터, 사용 기한 순 품목은 기한이 먼저 끝나는 것부터 쓰고, 어느 원료 LOT 을 얼마나 썼는지 투입 기록으로 남긴다.
 2. 하나라도 부족하면 아무것도 바꾸지 않고 거부한다.
 3. 같은 LOT 을 동시에 시작하면 한쪽만 성공한다.
 
@@ -307,6 +311,8 @@ LOT 을 내려주는 API 는 모두 이 형태를 쓴다.
 | `goodQuantity` | number | 예 | 0 이상의 정수 |
 | `defectQuantity` | number | 예 | 0 이상의 정수 |
 | `workerName` | string | 예 | 1자 이상 50자 이하 |
+| `viscosity` | number | 검사 공정만 | 점도, 0 이상, 소수 1자리 |
+| `colorDifference` | number | 검사 공정만 | 색차, 0 이상, 소수 2자리 |
 
 ```json
 { "goodQuantity": 480, "defectQuantity": 20, "workerName": "이작업" }
@@ -317,11 +323,13 @@ LOT 을 내려주는 API 는 모두 이 형태를 쓴다.
 1. 양품과 불량의 합은 LOT 의 현재 수량과 같아야 한다.
 2. LOT 의 수량은 양품 수로 바뀌고 다음 공정의 대기가 된다.
 3. 마지막 공정이면 LOT 은 완료가 되고 완제품 입고가 같은 트랜잭션에서 기록된다.
+4. 검사 공정은 측정값을 품목의 품질 기준과 비교해 검사 기록을 남긴다. 불합격이면 다음 공정이 아니라 조색 공정의 대기로 돌아간다.
 
 | 상태 | code | 경우 |
 |---|---|---|
 | 400 | `INVALID_QUANTITY` | 음수이거나 정수가 아님 |
 | 400 | `QUANTITY_MISMATCH` | 양품과 불량의 합이 현재 수량과 다름 |
+| 400 | `INSPECTION_VALUE_REQUIRED` | 검사 공정인데 점도나 색차가 없음 |
 | 404 | `LOT_NOT_FOUND` | 없는 LOT |
 | 409 | `INVALID_LOT_TRANSITION` | 진행 중 상태가 아님 |
 | 409 | `LOT_CONFLICT` | 다른 요청이 먼저 이 LOT 을 바꿈 |
@@ -344,6 +352,8 @@ LOT 번호로 LOT 과 전체 이력을 내려준다. 목록이 아니라 단건 
 |---|---|---|
 | `lot` | object | LOT 응답 |
 | `histories` | array | 이력, 발생 순서 |
+| `materialInputs` | array | 투입한 원료 LOT, 투입 순서. `{id, materialLotNumber, itemName, unit, quantity, processName, occurredAt}` |
+| `inspections` | array | 검사 기록, 검사 순서. `{id, viscosity, colorDifference, result, workerName, inspectedAt}`, `result` 는 `PASS`, `FAIL` |
 
 | `histories` 필드 | 타입 | 설명 |
 |---|---|---|
@@ -365,7 +375,7 @@ LOT 번호로 LOT 과 전체 이력을 내려준다. 목록이 아니라 단건 
 
 ### POST /demo/reset
 
-작업지시, LOT, 이력, 재고 변동 내역을 지우고 재고를 초기값으로 되돌린다. 기준정보는 그대로 둔다.
+작업지시, LOT, 이력, 원료 LOT, 재고 변동 내역을 지우고 원료 재고를 초기 입고로 되돌린다. 기준정보는 그대로 둔다.
 
 1. 요청 본문은 없다. 응답은 204 다.
 2. `mes.demo.enabled` 설정이 꺼져 있으면 404 를 내려준다.
