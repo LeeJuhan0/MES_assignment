@@ -31,7 +31,7 @@ export function WorkOrders() {
   async function onCreate() {
     try {
       await createWorkOrder(itemId, qty, dueDate, worker)
-      toast('작업지시를 발행했습니다', `${product?.name} ${fmt(qty)}개, LOT ${lotCount}개`)
+      toast('작업지시를 발행했습니다', `${product?.name} ${fmt(qty)}${product?.unit ?? ''}, LOT ${lotCount}개`)
       setOpen(false)
       setError('')
       reload()
@@ -55,7 +55,7 @@ export function WorkOrders() {
               <tr key={o.id}>
                 <td className="strong">{o.orderNumber}<div className="caption">{fmtTime(o.createdAt)}</div></td>
                 <td>{o.itemName}</td>
-                <td className="right num">{fmt(o.quantity)}개</td>
+                <td className="right num">{fmt(o.quantity)}</td>
                 <td className="num">{o.dueDate}</td>
                 <td className="num">{o.completedLotCount} / {o.lotCount}</td>
                 <td>
@@ -74,7 +74,7 @@ export function WorkOrders() {
               {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </Field>
-          <Field label="수량 (개)" help={lotCount ? `LOT 크기 ${fmt(product!.lotSize!)}개 기준으로 LOT ${lotCount}개가 만들어집니다` : undefined} error={error}>
+          <Field label={`수량 (${product?.unit ?? '개'})`} help={lotCount ? `LOT 크기 ${fmt(product!.lotSize!)}${product!.unit} 기준으로 LOT ${lotCount}개가 만들어집니다` : undefined} error={error}>
             <input className={`input ${error ? 'error' : ''}`} inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
           </Field>
           <Field label="납기">

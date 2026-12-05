@@ -11,9 +11,11 @@ export interface Stock { itemId: number; itemCode: string; itemName: string; typ
 export interface StockHistory { id: number; itemId: number; delta: number; reason: string; lotNumber: string | null; occurredAt: string }
 export interface WorkOrder { id: number; orderNumber: string; itemName: string; quantity: number; dueDate: string; createdAt: string; lotCount: number; completedLotCount: number; goodQuantity: number; progress: number }
 export interface MaterialCheck { itemId: number; itemName: string; unit: string; required: number; available: number; shortage: number }
-export interface Lot { id: number; lotNumber: string; workOrderNumber: string; itemName: string; quantity: number; processId: number | null; processName: string; status: LotStatus; equipmentName: string | null; startedAt: string | null }
+export interface Lot { id: number; lotNumber: string; workOrderNumber: string; itemName: string; unit: string; quantity: number; processId: number | null; processCode: string | null; processName: string; status: LotStatus; equipmentName: string | null; startedAt: string | null }
 export interface LotHistory { id: number; lotNumber: string; processName: string; equipmentName: string | null; workerName: string; action: HistoryAction; goodQuantity: number | null; defectQuantity: number | null; occurredAt: string }
-export interface LotTrace { lot: Lot; histories: LotHistory[] }
+export interface MaterialInput { id: number; materialLotNumber: string; itemName: string; unit: string; quantity: number; processName: string; occurredAt: string }
+export interface Inspection { id: number; viscosity: number; colorDifference: number; result: 'PASS' | 'FAIL'; workerName: string; inspectedAt: string }
+export interface LotTrace { lot: Lot; histories: LotHistory[]; materialInputs: MaterialInput[]; inspections: Inspection[] }
 export interface EquipmentStatus { id: number; name: string; processName: string; state: EquipmentState; stopReason: string | null; lotNumber: string | null; temperature: number[]; pressure: number[]; count: number; lastReceivedAt: string }
 export interface Notification { id: number; kind: NotificationKind; source: string; title: string; body: string; occurredAt: string; read: boolean }
 export interface DailyResult { date: string; input: number; good: number; defect: number; yieldRate: number }

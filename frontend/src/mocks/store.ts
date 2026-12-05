@@ -55,7 +55,7 @@ function addHistory(lot: LotRow, action: LotHistory['action'], workerName: strin
 }
 function toLot(l: LotRow): Lot {
   const order = orders.find((o) => o.id === l.workOrderId)!
-  return { id: l.id, lotNumber: l.lotNumber, workOrderNumber: order.orderNumber, itemName: item(l.itemId).name, quantity: l.quantity, processId: l.processId, processName: proc(l.processId)?.name ?? '완료', status: l.status, equipmentName: equip(l.equipmentId)?.name ?? null, startedAt: l.startedAt }
+  return { id: l.id, lotNumber: l.lotNumber, workOrderNumber: order.orderNumber, itemName: item(l.itemId).name, unit: item(l.itemId).unit, quantity: l.quantity, processId: l.processId, processCode: proc(l.processId)?.code ?? null, processName: proc(l.processId)?.name ?? '완료', status: l.status, equipmentName: equip(l.equipmentId)?.name ?? null, startedAt: l.startedAt }
 }
 
 export function reset() {
@@ -161,7 +161,7 @@ export function completeLot(lotId: number, good: number, defect: number, workerN
 export function traceLot(lotNumber: string) {
   const lot = lots.find((l) => l.lotNumber === lotNumber.trim().toUpperCase())
   if (!lot) throw new ApiError('LOT_NOT_FOUND', 'LOT을 찾을 수 없습니다.')
-  return { lot: toLot(lot), histories: histories.filter((h) => h.lotNumber === lot.lotNumber) }
+  return { lot: toLot(lot), histories: histories.filter((h) => h.lotNumber === lot.lotNumber), materialInputs: [], inspections: [] }
 }
 export function listLotNumbers(): string[] {
   return lots.map((l) => l.lotNumber).reverse()

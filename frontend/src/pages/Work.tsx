@@ -16,6 +16,8 @@ export function Work() {
   const [equipmentId, setEquipmentId] = useState(0)
   const [good, setGood] = useState('')
   const [defect, setDefect] = useState('0')
+  const [viscosity, setViscosity] = useState('')
+  const [colorDifference, setColorDifference] = useState('')
   const [error, setError] = useState('')
   const options = equipments?.filter((e) => e.processId === processId) ?? []
   const processName = processes?.find((p) => p.id === processId)?.name ?? ''
@@ -33,6 +35,8 @@ export function Work() {
     setError('')
     setGood(String(lot.quantity))
     setDefect('0')
+    setViscosity('')
+    setColorDifference('')
     setCompleting(lot)
   }
   async function onStart() {
@@ -49,8 +53,14 @@ export function Work() {
   async function onComplete() {
     if (!completing) return
     try {
-      await completeLot(completing.id, Number(good), Number(defect), worker)
-      toast(`${completing.lotNumber} ${processName} 작업을 완료했습니다`, `양품 ${fmt(Number(good))}개, 불량 ${fmt(Number(defect))}개`)
+      const inspecting = completing.processCode === 'INSPECTION'
+      if (inspecting && (!viscosity || !colorDifference)) {
+        setError('점도와 색차를 입력해야 합니다.')
+        return
+      }
+      const done = await completeLot(completing.id, Number(good), Number(defect), worker, inspecting ? { viscosity: Number(viscosity), colorDifference: Number(colorDifference) } : undefined)
+      if (inspecting && done.processCode === 'TINTING') toast(`${completing.lotNumber} 검사에 불합격했습니다`, '조색 공정으로 되돌렸습니다')
+      else toast(`${completing.lotNumber} ${processName} 작업을 완료했습니다`, `양품 ${fmt(Number(good))}${completing.unit}, 불량 ${fmt(Number(defect))}${completing.unit}`)
       setCompleting(null)
       reload()
     } catch (e) {
@@ -72,7 +82,7 @@ export function Work() {
               <tr key={l.id}>
                 <td className="strong">{l.lotNumber}<div className="caption">{l.workOrderNumber}</div></td>
                 <td>{l.itemName}</td>
-                <td className="right num">{fmt(l.quantity)}개</td>
+                <td className="right num">{fmt(l.quantity)}{l.unit}</td>
                 <td><StatusBadge status={l.status} /></td>
                 <td>{l.equipmentName ?? <span className="muted">-</span>}</td>
                 <td className="num">{l.startedAt ? fmtTime(l.startedAt) : <span className="muted">-</span>}</td>
@@ -91,7 +101,7 @@ export function Work() {
           <div className="card flat" style={{ padding: 16 }}>
             <div className="kv"><span>LOT 번호</span><span>{starting.lotNumber}</span></div>
             <div className="kv"><span>품목</span><span>{starting.itemName}</span></div>
-            <div className="kv"><span>수량</span><span className="num">{fmt(starting.quantity)}개</span></div>
+            <div className="kv"><span>수량</span><span className="num">{fmt(starting.quantity)}{starting.unit}</span></div>
             <div className="kv"><span>작업자</span><span>{worker}</span></div>
           </div>
           <Field label="설비" error={error}>
@@ -109,17 +119,27 @@ export function Work() {
         <Modal title={`${processName} 작업 완료`} onClose={() => setCompleting(null)}>
           <div className="card flat" style={{ padding: 16 }}>
             <div className="kv"><span>LOT 번호</span><span>{completing.lotNumber}</span></div>
-            <div className="kv"><span>투입 수량</span><span className="num">{fmt(completing.quantity)}개</span></div>
+            <div className="kv"><span>투입 수량</span><span className="num">{fmt(completing.quantity)}{completing.unit}</span></div>
             <div className="kv"><span>설비</span><span>{completing.equipmentName}</span></div>
           </div>
           <div className="grid-2">
-            <Field label="양품 수 (개)">
+            <Field label={`양품 (${completing.unit})`}>
               <input className="input" inputMode="numeric" value={good} onChange={(e) => { setGood(e.target.value); setDefect(String(Math.max(0, completing.quantity - Number(e.target.value)))) }} />
             </Field>
-            <Field label="불량 수 (개)">
+            <Field label={`불량 (${completing.unit})`}>
               <input className="input" inputMode="numeric" value={defect} onChange={(e) => { setDefect(e.target.value); setGood(String(Math.max(0, completing.quantity - Number(e.target.value)))) }} />
             </Field>
           </div>
+          {completing.processCode === 'INSPECTION' && (
+            <div className="grid-2">
+              <Field label="점도 (KU)">
+                <input className="input" inputMode="decimal" value={viscosity} onChange={(e) => setViscosity(e.target.value)} />
+              </Field>
+              <Field label="색차 (ΔE)">
+                <input className="input" inputMode="decimal" value={colorDifference} onChange={(e) => setColorDifference(e.target.value)} />
+              </Field>
+            </div>
+          )}
           {error && <small className="help error">{error}</small>}
           <div className="modal-actions">
             <Button variant="tertiary" onClick={() => setCompleting(null)}>취소</Button>

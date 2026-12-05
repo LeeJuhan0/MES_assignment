@@ -55,7 +55,7 @@ export function LotHistoryPage() {
                     <div className="label">{h.processName} {actionLabel[h.action]}</div>
                     <div className="caption">{fmtTime(h.occurredAt)} · {h.workerName}{h.equipmentName && <> · {h.equipmentName}</>}</div>
                     {h.goodQuantity !== null && (
-                      <div className="caption" style={{ marginTop: 4 }}>양품 <b className="down">{fmt(h.goodQuantity)}</b>개, 불량 <b className="up">{fmt(h.defectQuantity ?? 0)}</b>개</div>
+                      <div className="caption" style={{ marginTop: 4 }}>양품 <b className="down">{fmt(h.goodQuantity)}</b>{trace.lot.unit}, 불량 <b className="up">{fmt(h.defectQuantity ?? 0)}</b>{trace.lot.unit}</div>
                     )}
                   </div>
                 </div>
@@ -65,11 +65,39 @@ export function LotHistoryPage() {
           <Card title={trace.lot.lotNumber} right={<StatusBadge status={trace.lot.status} />}>
             <div className="kv"><span>작업지시</span><span>{trace.lot.workOrderNumber}</span></div>
             <div className="kv"><span>품목</span><span>{trace.lot.itemName}</span></div>
-            <div className="kv"><span>현재 수량</span><span className="num">{fmt(trace.lot.quantity)}개</span></div>
+            <div className="kv"><span>현재 수량</span><span className="num">{fmt(trace.lot.quantity)}{trace.lot.unit}</span></div>
             <div className="kv"><span>현재 공정</span><span>{trace.lot.processName}</span></div>
             <div className="kv"><span>이력 건수</span><span className="num">{trace.histories.length}건</span></div>
           </Card>
         </div>
+      )}
+      {trace && trace.materialInputs.length > 0 && (
+        <Card title="투입 원료">
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>원료 LOT</th><th>원료</th><th className="right">투입량</th><th>공정</th><th>투입 시각</th></tr></thead>
+              <tbody>
+                {trace.materialInputs.map((m) => (
+                  <tr key={m.id}><td className="strong">{m.materialLotNumber}</td><td>{m.itemName}</td><td className="right num">{fmt(m.quantity)}{m.unit}</td><td>{m.processName}</td><td className="num">{fmtTime(m.occurredAt)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+      {trace && trace.inspections.length > 0 && (
+        <Card title="검사 기록">
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>판정</th><th className="right">점도 (KU)</th><th className="right">색차 (ΔE)</th><th>검사자</th><th>검사 시각</th></tr></thead>
+              <tbody>
+                {trace.inspections.map((x) => (
+                  <tr key={x.id}><td className={x.result === 'PASS' ? 'strong down' : 'strong up'}>{x.result === 'PASS' ? '합격' : '불합격'}</td><td className="right num">{x.viscosity}</td><td className="right num">{x.colorDifference}</td><td>{x.workerName}</td><td className="num">{fmtTime(x.inspectedAt)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       )}
     </div>
   )
