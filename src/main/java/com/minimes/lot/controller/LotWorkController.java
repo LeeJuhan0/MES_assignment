@@ -1,6 +1,7 @@
 package com.minimes.lot.controller;
 
 import com.minimes.core.response.ApiResponse;
+import com.minimes.lot.dto.request.LotCompleteRequest;
 import com.minimes.lot.dto.request.LotStartRequest;
 import com.minimes.lot.dto.response.LotResponse;
 import com.minimes.lot.service.LotWorkService;
@@ -25,5 +26,12 @@ public class LotWorkController {
     @PostMapping("/api/v1/lots/{id}/start")
     public ApiResponse<LotResponse> start(@PathVariable Long id, @Valid @RequestBody LotStartRequest request) {
         return ApiResponse.of(lotWorkService.start(id, request));
+    }
+
+    /** 작업 완료 */
+    @ResponseStatus(HttpStatus.OK)
+    @PostMapping("/api/v1/lots/{id}/complete")
+    public ApiResponse<LotResponse> complete(@PathVariable Long id, @Valid @RequestBody LotCompleteRequest request) {
+        return ApiResponse.of(lotWorkService.complete(id, request));
     }
 }

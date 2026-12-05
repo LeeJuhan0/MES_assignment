@@ -1,5 +1,7 @@
 package com.minimes.lot.service;
 
+import com.minimes.core.exception.DomainException;
+import com.minimes.core.exception.ErrorCode;
 import com.minimes.inventory.domain.StockHistoryModel;
 import com.minimes.inventory.domain.StockReasonEnum;
 import com.minimes.inventory.policy.MaterialPickPolicies;
@@ -9,6 +11,7 @@ import com.minimes.inventory.repository.StockRepository;
 import com.minimes.lot.domain.LotHistoryModel;
 import com.minimes.lot.domain.LotMaterialInputModel;
 import com.minimes.lot.domain.LotModel;
+import com.minimes.lot.dto.request.LotCompleteRequest;
 import com.minimes.lot.dto.request.LotStartRequest;
 import com.minimes.lot.dto.response.LotResponse;
 import com.minimes.lot.repository.LotHistoryRepository;
@@ -17,6 +20,7 @@ import com.minimes.lot.repository.LotMaterialInputRepository;
 import com.minimes.lot.repository.LotRepository;
 import com.minimes.master.domain.ItemModel;
 import com.minimes.master.domain.MaterialRequirement;
+import com.minimes.master.domain.ProcessModel;
 import com.minimes.master.domain.Recipe;
 import com.minimes.master.domain.Routing;
 import com.minimes.master.repository.BomRepository;
@@ -67,6 +71,35 @@ public class LotWorkService {
         return LotResponse.of(lot, itemRepository.get(lot.getItemId()), routing);
     }
 
+    /** 검사 공정은 판정 기록, 불합격이면 재작업 공정으로, 마지막 공정이면 완제품 입고 */
+    @Transactional
+    public LotResponse complete(Long lotId, LotCompleteRequest request) {
+        LotModel lot = lotRepository.get(lotId);
+        lot.verifyCompletable(request.goodQuantity(), request.defectQuantity());
+
+        Routing routing = routing();
+        ProcessModel current = routing.process(lot.getProcessId());
+        Instant now = clock.instant();
+        lotHistoryRepository.save(LotHistoryModel.createCompleted(
+                lot, request.workerName(), request.goodQuantity(), request.defectQuantity(), now));
+        Long nextProcessId = inspect(lot, current, request, now)
+                ? routing.next(current).map(ProcessModel::getId).orElse(null)
+                : routing.rework().getId();
+        lot.complete(request.goodQuantity(), nextProcessId);
+        lotRepository.saveOrConflict(lot);
+        if (nextProcessId == null && request.goodQuantity() > 0) {
+            stockRepository.increaseOrThrow(lot.getItemId(), request.goodQuantity(), now);
+            stockHistoryRepository.save(StockHistoryModel.createForLot(
+                    lot.getItemId(),
+                    (long) request.goodQuantity(),
+                    StockReasonEnum.PRODUCE,
+                    lot.getId(),
+                    lot.getLotNumber(),
+                    now));
+        }
+        return LotResponse.of(lot, itemRepository.get(lot.getItemId()), routing);
+    }
+
     /** 자재 하나를 차감하고 품목의 선택 정책 순서로 원료 LOT 을 써서 투입 기록 추가 */
     private void consume(LotModel lot, MaterialRequirement requirement, String workerName, Instant now) {
         ItemModel material = requirement.material();
@@ -87,6 +120,21 @@ public class LotWorkService {
                 .allocate(requirement.required())
                 .forEach(usage -> lotMaterialInputRepository.save(LotMaterialInputModel.create(
                         lot, usage.materialLot().getId(), usage.quantity(), workerName, now)));
+    }
+
+    /** 검사 공정이면 품질 기준으로 판정해 기록, 다른 공정은 합격으로 본다 */
+    private boolean inspect(LotModel lot, ProcessModel process, LotCompleteRequest request, Instant now) {
+        if (!process.isInspection()) {
+            return true;
+        }
+        if (!request.hasInspectionValues()) {
+            throw new DomainException(ErrorCode.INSPECTION_VALUE_REQUIRED);
+        }
+        boolean passed = qualitySpecRepository
+                .getByItemId(lot.getItemId())
+                .accepts(request.viscosity(), request.colorDifference());
+        lotInspectionRepository.save(request.toInspection(lot.getId(), passed, now));
+        return passed;
     }
 
     private Routing routing() {
