@@ -1,7 +1,7 @@
 package com.minimes.master.domain;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.Optional;
 
@@ -51,7 +51,7 @@ public record Routing(List<ProcessEntity> processes, List<EquipmentEntity> equip
     /** 설비가 그 공정의 것이 아니면 거부 */
     public void verifyEquipment(Long processId, Long equipmentId) {
         if (!hasEquipment(processId, equipmentId)) {
-            throw new DomainException(ErrorCode.EQUIPMENT_MISMATCH);
+            throw new ClientErrorException(ClientErrorCode.EQUIPMENT_MISMATCH);
         }
     }
 }

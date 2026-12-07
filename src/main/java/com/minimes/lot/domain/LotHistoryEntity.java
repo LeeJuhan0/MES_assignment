@@ -1,7 +1,7 @@
 package com.minimes.lot.domain;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -56,7 +56,7 @@ public class LotHistoryEntity {
     /** LOT 생성 이력 생성 */
     public static LotHistoryEntity createCreated(LotEntity lot, String workerName, Instant occurredAt) {
         if (workerName.length() > MAX_WORKER_NAME_LENGTH) {
-            throw new DomainException(ErrorCode.VALIDATION_FAILED);
+            throw new ClientErrorException(ClientErrorCode.VALIDATION_FAILED);
         }
         LotHistoryEntity history = new LotHistoryEntity();
         history.lotId = lot.getId();

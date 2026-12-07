@@ -1,7 +1,7 @@
 package com.minimes.lot.repository;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import com.minimes.lot.domain.LotEntity;
 import com.minimes.lot.domain.LotStatusEnum;
 import java.util.Collection;
@@ -35,12 +35,12 @@ public interface LotRepository extends JpaRepository<LotEntity, Long> {
 
     /** LOT 단건 조회, 없으면 404 */
     default LotEntity get(Long lotId) {
-        return findById(lotId).orElseThrow(() -> new DomainException(ErrorCode.LOT_NOT_FOUND));
+        return findById(lotId).orElseThrow(() -> new ClientErrorException(ClientErrorCode.LOT_NOT_FOUND));
     }
 
     /** 번호로 LOT 조회, 없으면 404 */
     default LotEntity getByLotNumber(String lotNumber) {
-        return findByLotNumber(lotNumber).orElseThrow(() -> new DomainException(ErrorCode.LOT_NOT_FOUND));
+        return findByLotNumber(lotNumber).orElseThrow(() -> new ClientErrorException(ClientErrorCode.LOT_NOT_FOUND));
     }
 
     /** 전이한 LOT 을 바로 반영, 다른 요청이 먼저 바꿨으면 409 */
@@ -48,7 +48,7 @@ public interface LotRepository extends JpaRepository<LotEntity, Long> {
         try {
             saveAndFlush(lot);
         } catch (ObjectOptimisticLockingFailureException e) {
-            throw new DomainException(ErrorCode.LOT_CONFLICT);
+            throw new ClientErrorException(ClientErrorCode.LOT_CONFLICT);
         }
     }
 }

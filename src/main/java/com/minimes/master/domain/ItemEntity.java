@@ -1,7 +1,7 @@
 package com.minimes.master.domain;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -64,7 +64,7 @@ public class ItemEntity {
     /** 자재가 아니면 입고를 거부 */
     public void verifyReceivable() {
         if (!isRaw()) {
-            throw new DomainException(ErrorCode.NOT_RECEIVABLE_ITEM);
+            throw new ClientErrorException(ClientErrorCode.NOT_RECEIVABLE_ITEM);
         }
     }
 }

@@ -1,7 +1,7 @@
 package com.minimes.inventory.domain;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -58,7 +58,7 @@ public class StockHistoryEntity {
     /** 입고 이력 생성, 수량은 1 이상 */
     public static StockHistoryEntity createReceipt(Long itemId, Long quantity, Instant occurredAt) {
         if (quantity < 1) {
-            throw new DomainException(ErrorCode.INVALID_QUANTITY);
+            throw new ClientErrorException(ClientErrorCode.INVALID_QUANTITY);
         }
         return create(itemId, quantity, StockReasonEnum.RECEIPT, occurredAt);
     }

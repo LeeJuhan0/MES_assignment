@@ -1,7 +1,7 @@
 package com.minimes.lot.domain;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -74,7 +74,7 @@ public class LotInspectionEntity {
         if (value.signum() < 0
                 || value.compareTo(max) > 0
                 || value.stripTrailingZeros().scale() > scale) {
-            throw new DomainException(ErrorCode.VALIDATION_FAILED);
+            throw new ClientErrorException(ClientErrorCode.VALIDATION_FAILED);
         }
     }
 }

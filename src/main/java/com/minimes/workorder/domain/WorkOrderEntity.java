@@ -1,7 +1,7 @@
 package com.minimes.workorder.domain;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -46,7 +46,7 @@ public class WorkOrderEntity {
     /** 발행 수량이 1 이상 상한 이하인지 확인 */
     public static void verifyQuantity(int quantity) {
         if (quantity < 1 || quantity > MAX_QUANTITY) {
-            throw new DomainException(ErrorCode.INVALID_QUANTITY);
+            throw new ClientErrorException(ClientErrorCode.INVALID_QUANTITY);
         }
     }
 

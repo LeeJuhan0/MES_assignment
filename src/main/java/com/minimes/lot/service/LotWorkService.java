@@ -1,7 +1,7 @@
 package com.minimes.lot.service;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import com.minimes.inventory.domain.StockHistoryEntity;
 import com.minimes.inventory.domain.StockReasonEnum;
 import com.minimes.inventory.policy.MaterialPickPolicies;
@@ -128,7 +128,7 @@ public class LotWorkService {
             return true;
         }
         if (!request.hasInspectionValues()) {
-            throw new DomainException(ErrorCode.INSPECTION_VALUE_REQUIRED);
+            throw new ClientErrorException(ClientErrorCode.INSPECTION_VALUE_REQUIRED);
         }
         boolean passed = qualitySpecRepository
                 .getByItemId(lot.getItemId())

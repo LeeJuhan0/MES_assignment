@@ -1,7 +1,7 @@
 package com.minimes.lot.domain;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -83,7 +83,7 @@ public class LotEntity {
     /** 대기 상태일 때만 설비를 잡고 진행 중으로 전이 */
     public void start(Long equipmentId, Instant startedAt) {
         if (status != LotStatusEnum.WAITING) {
-            throw new DomainException(ErrorCode.INVALID_LOT_TRANSITION);
+            throw new ClientErrorException(ClientErrorCode.INVALID_LOT_TRANSITION);
         }
         this.status = LotStatusEnum.IN_PROGRESS;
         this.equipmentId = equipmentId;
@@ -93,7 +93,7 @@ public class LotEntity {
     /** 첫 공정 대기 상태일 때만 취소, 원료를 쓴 LOT 은 되돌릴 수 없다 */
     public void cancel(Long firstProcessId) {
         if (status != LotStatusEnum.WAITING || !firstProcessId.equals(processId)) {
-            throw new DomainException(ErrorCode.INVALID_LOT_TRANSITION);
+            throw new ClientErrorException(ClientErrorCode.INVALID_LOT_TRANSITION);
         }
         this.status = LotStatusEnum.CANCELLED;
     }
@@ -101,13 +101,13 @@ public class LotEntity {
     /** 진행 중이고 양품과 불량이 음수가 아니며 합이 수량과 같은지 확인 */
     public void verifyCompletable(int goodQuantity, int defectQuantity) {
         if (status != LotStatusEnum.IN_PROGRESS) {
-            throw new DomainException(ErrorCode.INVALID_LOT_TRANSITION);
+            throw new ClientErrorException(ClientErrorCode.INVALID_LOT_TRANSITION);
         }
         if (goodQuantity < 0 || defectQuantity < 0) {
-            throw new DomainException(ErrorCode.INVALID_QUANTITY);
+            throw new ClientErrorException(ClientErrorCode.INVALID_QUANTITY);
         }
         if (goodQuantity + defectQuantity != quantity) {
-            throw new DomainException(ErrorCode.QUANTITY_MISMATCH);
+            throw new ClientErrorException(ClientErrorCode.QUANTITY_MISMATCH);
         }
     }
 

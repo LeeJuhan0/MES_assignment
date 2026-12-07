@@ -1,7 +1,7 @@
 package com.minimes.workorder.repository;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import com.minimes.workorder.domain.WorkOrderEntity;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,6 +19,6 @@ public interface WorkOrderRepository extends JpaRepository<WorkOrderEntity, Long
 
     /** 작업지시 단건 조회, 없으면 404 */
     default WorkOrderEntity get(Long workOrderId) {
-        return findById(workOrderId).orElseThrow(() -> new DomainException(ErrorCode.WORK_ORDER_NOT_FOUND));
+        return findById(workOrderId).orElseThrow(() -> new ClientErrorException(ClientErrorCode.WORK_ORDER_NOT_FOUND));
     }
 }

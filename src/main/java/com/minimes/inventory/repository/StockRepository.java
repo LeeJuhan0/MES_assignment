@@ -1,7 +1,7 @@
 package com.minimes.inventory.repository;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import com.minimes.inventory.domain.StockEntity;
 import com.minimes.master.domain.ItemEntity;
 import java.time.Instant;
@@ -35,21 +35,21 @@ public interface StockRepository extends JpaRepository<StockEntity, Long> {
 
     /** 품목의 현재고 조회, 없으면 404 */
     default StockEntity getByItemId(Long itemId) {
-        return findByItemId(itemId).orElseThrow(() -> new DomainException(ErrorCode.STOCK_NOT_FOUND));
+        return findByItemId(itemId).orElseThrow(() -> new ClientErrorException(ClientErrorCode.STOCK_NOT_FOUND));
     }
 
     /** 현재고 증가, 현재고 행이 없으면 404 */
     default void increaseOrThrow(Long itemId, long quantity, Instant now) {
         if (increase(itemId, quantity, now) == 0) {
-            throw new DomainException(ErrorCode.STOCK_NOT_FOUND);
+            throw new ClientErrorException(ClientErrorCode.STOCK_NOT_FOUND);
         }
     }
 
     /** 현재고 차감, 부족하면 409 */
     default void decreaseOrThrow(ItemEntity material, long quantity, Instant now) {
         if (decrease(material.getId(), quantity, now) == 0) {
-            throw new DomainException(
-                    ErrorCode.INSUFFICIENT_STOCK,
+            throw new ClientErrorException(
+                    ClientErrorCode.INSUFFICIENT_STOCK,
                     List.of(Map.of(
                             "itemId", material.getId(),
                             "itemName", material.getName(),
