@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "lot_history")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class LotHistoryModel {
+public class LotHistoryEntity {
 
     private static final int MAX_WORKER_NAME_LENGTH = 50;
 
@@ -54,11 +54,11 @@ public class LotHistoryModel {
     private Instant occurredAt;
 
     /** LOT 생성 이력 생성 */
-    public static LotHistoryModel createCreated(LotModel lot, String workerName, Instant occurredAt) {
+    public static LotHistoryEntity createCreated(LotEntity lot, String workerName, Instant occurredAt) {
         if (workerName.length() > MAX_WORKER_NAME_LENGTH) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED);
         }
-        LotHistoryModel history = new LotHistoryModel();
+        LotHistoryEntity history = new LotHistoryEntity();
         history.lotId = lot.getId();
         history.processId = lot.getProcessId();
         history.workerName = workerName;
@@ -68,24 +68,24 @@ public class LotHistoryModel {
     }
 
     /** 발행 취소 이력 생성 */
-    public static LotHistoryModel createCancelled(LotModel lot, String workerName, Instant occurredAt) {
-        LotHistoryModel history = createCreated(lot, workerName, occurredAt);
+    public static LotHistoryEntity createCancelled(LotEntity lot, String workerName, Instant occurredAt) {
+        LotHistoryEntity history = createCreated(lot, workerName, occurredAt);
         history.action = LotActionEnum.CANCEL;
         return history;
     }
 
     /** 작업 시작 이력 생성 */
-    public static LotHistoryModel createStarted(LotModel lot, String workerName, Instant occurredAt) {
-        LotHistoryModel history = createCreated(lot, workerName, occurredAt);
+    public static LotHistoryEntity createStarted(LotEntity lot, String workerName, Instant occurredAt) {
+        LotHistoryEntity history = createCreated(lot, workerName, occurredAt);
         history.equipmentId = lot.getEquipmentId();
         history.action = LotActionEnum.START;
         return history;
     }
 
     /** 작업 완료 이력 생성, 전이하기 전의 LOT 으로 만든다 */
-    public static LotHistoryModel createCompleted(
-            LotModel lot, String workerName, Integer goodQuantity, Integer defectQuantity, Instant occurredAt) {
-        LotHistoryModel history = createStarted(lot, workerName, occurredAt);
+    public static LotHistoryEntity createCompleted(
+            LotEntity lot, String workerName, Integer goodQuantity, Integer defectQuantity, Instant occurredAt) {
+        LotHistoryEntity history = createStarted(lot, workerName, occurredAt);
         history.action = LotActionEnum.COMPLETE;
         history.goodQuantity = goodQuantity;
         history.defectQuantity = defectQuantity;

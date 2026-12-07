@@ -1,10 +1,10 @@
 package com.minimes.lot.dto.response;
 
-import com.minimes.lot.domain.LotModel;
+import com.minimes.lot.domain.LotEntity;
 import com.minimes.lot.domain.LotStatusEnum;
-import com.minimes.master.domain.EquipmentModel;
-import com.minimes.master.domain.ItemModel;
-import com.minimes.master.domain.ProcessModel;
+import com.minimes.master.domain.EquipmentEntity;
+import com.minimes.master.domain.ItemEntity;
+import com.minimes.master.domain.ProcessEntity;
 import com.minimes.master.domain.Routing;
 import java.time.Instant;
 import java.util.Optional;
@@ -25,8 +25,8 @@ public record LotResponse(
         Instant startedAt) {
 
     /** 공정 흐름에서 LOT 의 현재 공정과 설비를 찾아 품목과 함께 응답 생성 */
-    public static LotResponse of(LotModel lot, ItemModel item, Routing routing) {
-        Optional<ProcessModel> process = Optional.ofNullable(routing.process(lot.getProcessId()));
+    public static LotResponse of(LotEntity lot, ItemEntity item, Routing routing) {
+        Optional<ProcessEntity> process = Optional.ofNullable(routing.process(lot.getProcessId()));
         return new LotResponse(
                 lot.getId(),
                 lot.getLotNumber(),
@@ -35,11 +35,11 @@ public record LotResponse(
                 item.getUnit(),
                 lot.getQuantity(),
                 lot.getProcessId(),
-                process.map(ProcessModel::getCode).orElse(null),
-                process.map(ProcessModel::getName).orElse("완료"),
+                process.map(ProcessEntity::getCode).orElse(null),
+                process.map(ProcessEntity::getName).orElse("완료"),
                 lot.getStatus(),
                 Optional.ofNullable(routing.equipment(lot.getEquipmentId()))
-                        .map(EquipmentModel::getName)
+                        .map(EquipmentEntity::getName)
                         .orElse(null),
                 lot.getStartedAt());
     }

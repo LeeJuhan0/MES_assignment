@@ -21,7 +21,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "lot_inspection")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class LotInspectionModel {
+public class LotInspectionEntity {
 
     private static final BigDecimal MAX_VISCOSITY = new BigDecimal("99999.9");
     private static final BigDecimal MAX_COLOR_DIFFERENCE = new BigDecimal("99.99");
@@ -50,7 +50,7 @@ public class LotInspectionModel {
     private Instant inspectedAt;
 
     /** 측정값과 판정으로 검사 기록 생성 */
-    public static LotInspectionModel create(
+    public static LotInspectionEntity create(
             Long lotId,
             BigDecimal viscosity,
             BigDecimal colorDifference,
@@ -59,7 +59,7 @@ public class LotInspectionModel {
             Instant inspectedAt) {
         verifyMeasurement(viscosity, MAX_VISCOSITY, 1);
         verifyMeasurement(colorDifference, MAX_COLOR_DIFFERENCE, 2);
-        LotInspectionModel inspection = new LotInspectionModel();
+        LotInspectionEntity inspection = new LotInspectionEntity();
         inspection.lotId = lotId;
         inspection.viscosity = viscosity;
         inspection.colorDifference = colorDifference;

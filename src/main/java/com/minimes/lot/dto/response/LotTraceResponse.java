@@ -1,14 +1,14 @@
 package com.minimes.lot.dto.response;
 
-import com.minimes.inventory.domain.MaterialLotModel;
+import com.minimes.inventory.domain.MaterialLotEntity;
 import com.minimes.lot.domain.InspectionResultEnum;
 import com.minimes.lot.domain.LotActionEnum;
-import com.minimes.lot.domain.LotHistoryModel;
-import com.minimes.lot.domain.LotInspectionModel;
-import com.minimes.lot.domain.LotMaterialInputModel;
-import com.minimes.lot.domain.LotModel;
-import com.minimes.master.domain.EquipmentModel;
-import com.minimes.master.domain.ItemModel;
+import com.minimes.lot.domain.LotEntity;
+import com.minimes.lot.domain.LotHistoryEntity;
+import com.minimes.lot.domain.LotInspectionEntity;
+import com.minimes.lot.domain.LotMaterialInputEntity;
+import com.minimes.master.domain.EquipmentEntity;
+import com.minimes.master.domain.ItemEntity;
 import com.minimes.master.domain.Routing;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -58,16 +58,17 @@ public record LotTraceResponse(
 
     /** LOT 의 기록에 품목, 공정, 설비, 원료 LOT 을 찾아 붙여 응답 생성 */
     public static LotTraceResponse of(
-            LotModel lot,
-            List<ItemModel> items,
+            LotEntity lot,
+            List<ItemEntity> items,
             Routing routing,
-            List<LotHistoryModel> histories,
-            List<LotMaterialInputModel> inputs,
-            List<MaterialLotModel> materialLots,
-            List<LotInspectionModel> inspections) {
-        Map<Long, ItemModel> itemById = items.stream().collect(Collectors.toMap(ItemModel::getId, Function.identity()));
-        Map<Long, MaterialLotModel> materialLotById =
-                materialLots.stream().collect(Collectors.toMap(MaterialLotModel::getId, Function.identity()));
+            List<LotHistoryEntity> histories,
+            List<LotMaterialInputEntity> inputs,
+            List<MaterialLotEntity> materialLots,
+            List<LotInspectionEntity> inspections) {
+        Map<Long, ItemEntity> itemById =
+                items.stream().collect(Collectors.toMap(ItemEntity::getId, Function.identity()));
+        Map<Long, MaterialLotEntity> materialLotById =
+                materialLots.stream().collect(Collectors.toMap(MaterialLotEntity::getId, Function.identity()));
         return new LotTraceResponse(
                 LotResponse.of(lot, itemById.get(lot.getItemId()), routing),
                 histories.stream()
@@ -80,13 +81,13 @@ public record LotTraceResponse(
                 inspections.stream().map(LotTraceResponse::toInspection).toList());
     }
 
-    private static HistoryResponse toHistory(LotHistoryModel history, String lotNumber, Routing routing) {
+    private static HistoryResponse toHistory(LotHistoryEntity history, String lotNumber, Routing routing) {
         return new HistoryResponse(
                 history.getId(),
                 lotNumber,
                 routing.process(history.getProcessId()).getName(),
                 Optional.ofNullable(routing.equipment(history.getEquipmentId()))
-                        .map(EquipmentModel::getName)
+                        .map(EquipmentEntity::getName)
                         .orElse(null),
                 history.getWorkerName(),
                 history.getAction(),
@@ -96,8 +97,11 @@ public record LotTraceResponse(
     }
 
     private static MaterialInputResponse toMaterialInput(
-            LotMaterialInputModel input, MaterialLotModel materialLot, Map<Long, ItemModel> itemById, Routing routing) {
-        ItemModel material = itemById.get(materialLot.getItemId());
+            LotMaterialInputEntity input,
+            MaterialLotEntity materialLot,
+            Map<Long, ItemEntity> itemById,
+            Routing routing) {
+        ItemEntity material = itemById.get(materialLot.getItemId());
         return new MaterialInputResponse(
                 input.getId(),
                 materialLot.getLotNumber(),
@@ -108,7 +112,7 @@ public record LotTraceResponse(
                 input.getOccurredAt());
     }
 
-    private static InspectionResponse toInspection(LotInspectionModel inspection) {
+    private static InspectionResponse toInspection(LotInspectionEntity inspection) {
         return new InspectionResponse(
                 inspection.getId(),
                 inspection.getViscosity(),

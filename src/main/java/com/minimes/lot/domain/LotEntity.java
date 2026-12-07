@@ -23,7 +23,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "lot")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class LotModel {
+public class LotEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,9 +67,9 @@ public class LotModel {
     }
 
     /** 첫 공정 대기 상태 LOT 생성 */
-    public static LotModel create(
+    public static LotEntity create(
             String lotNumber, Long workOrderId, String workOrderNumber, Long itemId, Integer quantity, Long processId) {
-        LotModel lot = new LotModel();
+        LotEntity lot = new LotEntity();
         lot.lotNumber = lotNumber;
         lot.workOrderId = workOrderId;
         lot.workOrderNumber = workOrderNumber;

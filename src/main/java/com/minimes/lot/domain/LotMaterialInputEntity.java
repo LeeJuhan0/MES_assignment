@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "lot_material_input")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class LotMaterialInputModel {
+public class LotMaterialInputEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,9 +41,9 @@ public class LotMaterialInputModel {
     private Instant occurredAt;
 
     /** LOT 의 현재 공정에 투입한 기록 생성 */
-    public static LotMaterialInputModel create(
-            LotModel lot, Long materialLotId, long quantity, String workerName, Instant occurredAt) {
-        LotMaterialInputModel input = new LotMaterialInputModel();
+    public static LotMaterialInputEntity create(
+            LotEntity lot, Long materialLotId, long quantity, String workerName, Instant occurredAt) {
+        LotMaterialInputEntity input = new LotMaterialInputEntity();
         input.lotId = lot.getId();
         input.materialLotId = materialLotId;
         input.processId = lot.getProcessId();

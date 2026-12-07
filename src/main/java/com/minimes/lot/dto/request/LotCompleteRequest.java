@@ -1,7 +1,7 @@
 package com.minimes.lot.dto.request;
 
 import com.minimes.lot.domain.InspectionResultEnum;
-import com.minimes.lot.domain.LotInspectionModel;
+import com.minimes.lot.domain.LotInspectionEntity;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
@@ -21,8 +21,8 @@ public record LotCompleteRequest(
     }
 
     /** 측정값과 판정을 검사 기록으로 변환 */
-    public LotInspectionModel toInspection(Long lotId, boolean passed, Instant inspectedAt) {
+    public LotInspectionEntity toInspection(Long lotId, boolean passed, Instant inspectedAt) {
         InspectionResultEnum result = passed ? InspectionResultEnum.PASS : InspectionResultEnum.FAIL;
-        return LotInspectionModel.create(lotId, viscosity, colorDifference, result, workerName, inspectedAt);
+        return LotInspectionEntity.create(lotId, viscosity, colorDifference, result, workerName, inspectedAt);
     }
 }
