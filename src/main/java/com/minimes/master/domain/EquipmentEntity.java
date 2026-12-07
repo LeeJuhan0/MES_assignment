@@ -10,15 +10,12 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 공정 엔티티, 순서가 있는 기준정보 */
+/** 설비 엔티티, 공정 하나에 소속 */
 @Entity
-@Table(name = "process")
+@Table(name = "equipment")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ProcessModel {
-
-    private static final String INSPECTION_CODE = "INSPECTION";
-    private static final String REWORK_CODE = "TINTING";
+public class EquipmentEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,16 +27,6 @@ public class ProcessModel {
     @Column(nullable = false, length = 100)
     private String name;
 
-    @Column(nullable = false, unique = true)
-    private Integer sequence;
-
-    /** 측정값을 받아 판정하는 검사 공정인지 확인 */
-    public boolean isInspection() {
-        return INSPECTION_CODE.equals(code);
-    }
-
-    /** 검사 불합격 LOT 이 돌아오는 재작업 공정인지 확인 */
-    public boolean isRework() {
-        return REWORK_CODE.equals(code);
-    }
+    @Column(nullable = false)
+    private Long processId;
 }

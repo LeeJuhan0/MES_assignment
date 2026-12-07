@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "quality_spec")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class QualitySpecModel {
+public class QualitySpecEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

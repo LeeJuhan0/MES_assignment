@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "bom")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class BomModel {
+public class BomEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

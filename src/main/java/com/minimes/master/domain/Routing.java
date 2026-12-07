@@ -6,15 +6,15 @@ import java.util.List;
 import java.util.Optional;
 
 /** 공정 흐름과 설비 묶음, 순서 오름차순의 공정 목록을 받는다 */
-public record Routing(List<ProcessModel> processes, List<EquipmentModel> equipments) {
+public record Routing(List<ProcessEntity> processes, List<EquipmentEntity> equipments) {
 
     /** 첫 공정 */
-    public ProcessModel first() {
+    public ProcessEntity first() {
         return processes.getFirst();
     }
 
     /** 식별자로 공정 찾기, 없으면 null */
-    public ProcessModel process(Long processId) {
+    public ProcessEntity process(Long processId) {
         return processes.stream()
                 .filter(process -> process.getId().equals(processId))
                 .findFirst()
@@ -22,7 +22,7 @@ public record Routing(List<ProcessModel> processes, List<EquipmentModel> equipme
     }
 
     /** 식별자로 설비 찾기, 없으면 null */
-    public EquipmentModel equipment(Long equipmentId) {
+    public EquipmentEntity equipment(Long equipmentId) {
         return equipments.stream()
                 .filter(equipment -> equipment.getId().equals(equipmentId))
                 .findFirst()
@@ -30,15 +30,15 @@ public record Routing(List<ProcessModel> processes, List<EquipmentModel> equipme
     }
 
     /** 다음 순서 공정, 마지막 공정이면 비어 있음 */
-    public Optional<ProcessModel> next(ProcessModel process) {
+    public Optional<ProcessEntity> next(ProcessEntity process) {
         return processes.stream()
                 .filter(next -> next.getSequence() == process.getSequence() + 1)
                 .findFirst();
     }
 
     /** 검사 불합격 LOT 이 돌아갈 공정 */
-    public ProcessModel rework() {
-        return processes.stream().filter(ProcessModel::isRework).findFirst().orElseThrow();
+    public ProcessEntity rework() {
+        return processes.stream().filter(ProcessEntity::isRework).findFirst().orElseThrow();
     }
 
     /** 설비가 그 공정에 속하는지 확인 */
