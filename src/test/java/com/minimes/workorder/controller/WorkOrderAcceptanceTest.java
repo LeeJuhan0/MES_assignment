@@ -133,6 +133,50 @@ class WorkOrderAcceptanceTest extends IntegrationTestSupport {
         assertThat(count("SELECT COUNT(*) FROM lot_history")).isZero();
     }
 
+    @Test
+    void 시작한_LOT_이_없으면_취소하고_LOT_은_취소_상태와_취소_이력을_갖는다() throws Exception {
+        create("{\"itemId\":3,\"quantity\":1100,\"dueDate\":\"2026-12-18\",\"workerName\":\"김생산\"}");
+
+        cancel(1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.cancelled").value(true))
+                .andExpect(jsonPath("$.data.progress").value(0));
+
+        assertThat(count("SELECT COUNT(*) FROM lot WHERE status = 'CANCELLED'")).isEqualTo(3);
+        assertThat(count("SELECT COUNT(*) FROM lot_history WHERE action = 'CANCEL' AND worker_name = '박관리'"))
+                .isEqualTo(3);
+        mockMvc.perform(get("/api/v1/lots?processId=1"))
+                .andExpect(jsonPath("$.data.items.length()").value(0));
+        mockMvc.perform(get("/api/v1/work-orders"))
+                .andExpect(jsonPath("$.data.items[0].cancelled").value(true));
+    }
+
+    @Test
+    void 시작한_LOT_이_있거나_이미_취소했으면_409_이고_아무것도_바꾸지_않는다() throws Exception {
+        create("{\"itemId\":3,\"quantity\":1100,\"dueDate\":\"2026-12-18\",\"workerName\":\"김생산\"}");
+        jdbcTemplate.update("UPDATE lot SET status = 'IN_PROGRESS' WHERE id = 3");
+
+        cancel(1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("INVALID_LOT_TRANSITION"));
+        assertThat(count("SELECT COUNT(*) FROM lot WHERE status = 'CANCELLED'")).isZero();
+        assertThat(count("SELECT COUNT(*) FROM lot_history WHERE action = 'CANCEL'"))
+                .isZero();
+
+        jdbcTemplate.update("UPDATE lot SET status = 'WAITING' WHERE id = 3");
+        cancel(1).andExpect(status().isOk());
+        cancel(1).andExpect(status().isConflict());
+        cancel(99)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("WORK_ORDER_NOT_FOUND"));
+    }
+
+    private ResultActions cancel(long workOrderId) throws Exception {
+        return mockMvc.perform(post("/api/v1/work-orders/" + workOrderId + "/cancel")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"workerName\":\"박관리\"}"));
+    }
+
     private ResultActions create(String body) throws Exception {
         return mockMvc.perform(post("/api/v1/work-orders")
                 .contentType(MediaType.APPLICATION_JSON)
