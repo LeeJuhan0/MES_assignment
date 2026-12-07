@@ -1,5 +1,6 @@
 package com.minimes.lot.domain;
 
+import com.minimes.core.domain.AggregateRoot;
 import com.minimes.core.exception.ClientErrorException;
 import com.minimes.core.exception.code.ClientErrorCode;
 import com.minimes.master.domain.QualitySpecEntity;
@@ -26,6 +27,7 @@ import lombok.NoArgsConstructor;
 
 /** LOT 엔티티, 현재 공정과 상태 보유, 이력과 검사 기록을 함께 저장하는 루트 */
 @Entity
+@AggregateRoot
 @Table(name = "lot")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

@@ -1,5 +1,6 @@
 package com.minimes.master.domain;
 
+import com.minimes.core.domain.AggregateRoot;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -12,6 +13,7 @@ import lombok.NoArgsConstructor;
 
 /** 공정 엔티티, 순서가 있는 기준정보 */
 @Entity
+@AggregateRoot
 @Table(name = "process")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

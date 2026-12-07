@@ -1,5 +1,6 @@
 package com.minimes.master.domain;
 
+import com.minimes.core.domain.AggregateRoot;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -13,6 +14,7 @@ import lombok.NoArgsConstructor;
 
 /** 완제품 품질 기준 엔티티, 점도 범위와 색차 상한 */
 @Entity
+@AggregateRoot
 @Table(name = "quality_spec")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

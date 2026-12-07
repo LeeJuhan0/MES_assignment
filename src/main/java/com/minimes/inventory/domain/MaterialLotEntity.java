@@ -1,5 +1,6 @@
 package com.minimes.inventory.domain;
 
+import com.minimes.core.domain.AggregateRoot;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -15,6 +16,7 @@ import lombok.NoArgsConstructor;
 
 /** 원료 LOT 엔티티, 입고 단위 묶음과 남은 수량 */
 @Entity
+@AggregateRoot
 @Table(name = "material_lot")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

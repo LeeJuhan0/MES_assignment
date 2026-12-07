@@ -1,5 +1,6 @@
 package com.minimes.workorder.domain;
 
+import com.minimes.core.domain.AggregateRoot;
 import com.minimes.core.exception.ClientErrorException;
 import com.minimes.core.exception.code.ClientErrorCode;
 import jakarta.persistence.Column;
@@ -17,6 +18,7 @@ import lombok.NoArgsConstructor;
 
 /** 작업지시 엔티티, 진행률은 LOT 에서 계산 */
 @Entity
+@AggregateRoot
 @Table(name = "work_order")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

@@ -1,5 +1,6 @@
 package com.minimes.master.domain;
 
+import com.minimes.core.domain.AggregateRoot;
 import com.minimes.core.exception.ClientErrorException;
 import com.minimes.core.exception.code.ClientErrorCode;
 import jakarta.persistence.Column;
@@ -18,6 +19,7 @@ import lombok.NoArgsConstructor;
 
 /** 품목 엔티티, 자재와 완제품 기준정보 */
 @Entity
+@AggregateRoot
 @Table(name = "item")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
