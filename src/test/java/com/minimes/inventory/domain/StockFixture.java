@@ -9,8 +9,8 @@ public final class StockFixture {
     private StockFixture() {}
 
     /** 품목의 현재고, 안전재고 3000 */
-    public static StockModel stock(Long itemId, Long quantity) {
-        StockModel stock = new StockModel();
+    public static StockEntity stock(Long itemId, Long quantity) {
+        StockEntity stock = new StockEntity();
         ReflectionTestUtils.setField(stock, "id", itemId);
         ReflectionTestUtils.setField(stock, "itemId", itemId);
         ReflectionTestUtils.setField(stock, "quantity", quantity);

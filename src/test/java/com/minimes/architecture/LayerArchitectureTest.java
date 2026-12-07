@@ -76,13 +76,13 @@ class LayerArchitectureTest {
             .beAnnotatedWith(RestController.class);
 
     @ArchTest
-    static final ArchRule 엔티티는_domain_패키지에_두고_Model_로_끝낸다 = classes()
+    static final ArchRule 엔티티는_domain_패키지에_두고_Entity_로_끝낸다 = classes()
             .that()
             .areAnnotatedWith(Entity.class)
             .should()
             .resideInAPackage("..domain..")
             .andShould()
-            .haveSimpleNameEndingWith("Model");
+            .haveSimpleNameEndingWith("Entity");
 
     @ArchTest
     static final ArchRule domain_패키지의_enum_은_Enum_으로_끝낸다 = classes()

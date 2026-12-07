@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.minimes.core.exception.DomainException;
 import com.minimes.core.exception.ErrorCode;
 import com.minimes.inventory.domain.StockFixture;
-import com.minimes.inventory.domain.StockHistoryModel;
+import com.minimes.inventory.domain.StockHistoryEntity;
 import com.minimes.inventory.domain.StockReasonEnum;
 import com.minimes.inventory.dto.request.StockReceiptRequest;
 import com.minimes.inventory.dto.response.StockHistoryResponse;
@@ -57,8 +57,8 @@ class StockControllerTest {
 
     @Test
     void 변동_내역의_시각은_Z로_끝나는_문자열이다() throws Exception {
-        StockHistoryModel history =
-                StockHistoryModel.create(1L, 500L, StockReasonEnum.RECEIPT, Instant.parse("2026-12-01T05:30:00Z"));
+        StockHistoryEntity history =
+                StockHistoryEntity.create(1L, 500L, StockReasonEnum.RECEIPT, Instant.parse("2026-12-01T05:30:00Z"));
         given(stockService.getHistories(1L)).willReturn(List.of(StockHistoryResponse.from(history)));
 
         mockMvc.perform(get("/api/v1/stocks/1/histories"))
