@@ -58,6 +58,7 @@
 | 2 | GET | `/work-orders` | 작업지시 목록과 진행률 |
 | 2 | GET | `/work-orders/material-check` | 발행 전 자재 부족 확인 |
 | 2 | POST | `/work-orders` | 작업지시 발행 |
+| 2 | POST | `/work-orders/{id}/cancel` | 작업지시 발행 취소 |
 | 3 | GET | `/processes` | 공정 목록 |
 | 3 | GET | `/equipments` | 설비 목록 |
 | 3 | GET | `/lots` | 공정별 LOT 목록 |
@@ -184,6 +185,7 @@
 | `completedLotCount` | number | 완료한 LOT 수 |
 | `goodQuantity` | number | 완료한 LOT 의 양품 수 합계 |
 | `progress` | number | 진행률, 0 부터 100 |
+| `cancelled` | boolean | 발행을 취소했는지 |
 
 진행률은 LOT 마다 끝낸 공정 수를 세고 진행 중인 공정은 0.5 로 쳐서, 전체 공정 수로 나눈 값이다.
 
@@ -209,6 +211,26 @@
 |---|---|---|
 | 400 | `INVALID_QUANTITY` | 수량이 1 미만이거나 정수가 아님 |
 | 404 | `ITEM_NOT_FOUND` | 없는 품목이거나 완제품이 아님 |
+
+### POST /work-orders/{id}/cancel
+
+작업지시 발행을 취소한다. 모든 LOT 이 첫 공정 대기일 때만 되고, LOT 을 지우지 않고 `CANCELLED` 상태로 바꾸며 LOT 마다 `CANCEL` 이력을 남긴다.
+
+| 요청 필드 | 타입 | 필수 | 제약 |
+|---|---|---|---|
+| `workerName` | string | 예 | 1자 이상 50자 이하 |
+
+응답은 취소한 작업지시 한 건이고 형태는 `GET /work-orders` 의 항목과 같다. 상태 코드는 200 이다.
+
+1. 한 번이라도 시작한 LOT 이 있으면 원료를 이미 썼으므로 전체를 취소하지 않는다.
+2. 취소한 LOT 은 작업 화면 목록과 공정별 LOT 수에서 빠지고, LOT 이력 조회에는 남는다.
+
+| 상태 | code | 경우 |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | 작업자 이름이 비었거나 50자 초과 |
+| 404 | `WORK_ORDER_NOT_FOUND` | 없는 작업지시 |
+| 409 | `INVALID_LOT_TRANSITION` | 시작한 LOT 이 있거나 이미 취소함 |
+| 409 | `LOT_CONFLICT` | 취소하는 사이에 다른 요청이 LOT 을 시작함 |
 
 ### POST /work-orders
 
@@ -253,7 +275,7 @@ LOT 을 내려주는 API 는 모두 이 형태를 쓴다.
 | `processId` | number, null | 현재 공정. 완료한 LOT 은 `null` |
 | `processCode` | string, null | 현재 공정 코드. 완료한 LOT 은 `null` |
 | `processName` | string | 현재 공정 이름. 완료한 LOT 은 `완료` |
-| `status` | string | `WAITING`, `IN_PROGRESS`, `COMPLETED` |
+| `status` | string | `WAITING`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED` |
 | `equipmentName` | string, null | 작업 중인 설비 |
 | `startedAt` | string, null | 현재 공정 시작 시각 |
 
@@ -362,7 +384,7 @@ LOT 번호로 LOT 과 전체 이력을 내려준다. 목록이 아니라 단건 
 | `processName` | string | 공정 이름 |
 | `equipmentName` | string, null | 설비 이름. `CREATE` 는 `null` |
 | `workerName` | string | 작업자 이름 |
-| `action` | string | `CREATE`, `START`, `COMPLETE` |
+| `action` | string | `CREATE`, `START`, `COMPLETE`, `CANCEL` |
 | `goodQuantity` | number, null | `COMPLETE` 만 |
 | `defectQuantity` | number, null | `COMPLETE` 만 |
 | `occurredAt` | string | 발생 시각 |

@@ -12,6 +12,7 @@ Enum lot_status {
   WAITING     [note: '공정 대기']
   IN_PROGRESS [note: '작업 중']
   COMPLETED   [note: '마지막 공정 완료']
+  CANCELLED   [note: '시작 전 발행 취소']
   HOLD        [note: '보류, 1차 직후 추가']
   SCRAPPED    [note: '폐기, 1차 직후 추가']
 }
@@ -20,6 +21,7 @@ Enum lot_action {
   CREATE   [note: '작업지시 발행으로 생성']
   START    [note: '작업 시작']
   COMPLETE [note: '작업 완료']
+  CANCEL   [note: '발행 취소']
 }
 
 Enum stock_reason {
