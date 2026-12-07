@@ -90,6 +90,14 @@ public class LotModel {
         this.startedAt = startedAt;
     }
 
+    /** 첫 공정 대기 상태일 때만 취소, 원료를 쓴 LOT 은 되돌릴 수 없다 */
+    public void cancel(Long firstProcessId) {
+        if (status != LotStatusEnum.WAITING || !firstProcessId.equals(processId)) {
+            throw new DomainException(ErrorCode.INVALID_LOT_TRANSITION);
+        }
+        this.status = LotStatusEnum.CANCELLED;
+    }
+
     /** 진행 중이고 양품과 불량이 음수가 아니며 합이 수량과 같은지 확인 */
     public void verifyCompletable(int goodQuantity, int defectQuantity) {
         if (status != LotStatusEnum.IN_PROGRESS) {

@@ -67,6 +67,13 @@ public class LotHistoryModel {
         return history;
     }
 
+    /** 발행 취소 이력 생성 */
+    public static LotHistoryModel createCancelled(LotModel lot, String workerName, Instant occurredAt) {
+        LotHistoryModel history = createCreated(lot, workerName, occurredAt);
+        history.action = LotActionEnum.CANCEL;
+        return history;
+    }
+
     /** 작업 시작 이력 생성 */
     public static LotHistoryModel createStarted(LotModel lot, String workerName, Instant occurredAt) {
         LotHistoryModel history = createCreated(lot, workerName, occurredAt);

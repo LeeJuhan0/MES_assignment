@@ -17,7 +17,8 @@ public record WorkOrderResponse(
         int lotCount,
         int completedLotCount,
         int goodQuantity,
-        int progress) {
+        int progress,
+        boolean cancelled) {
 
     /** 작업지시에 품목과 LOT 집계를 붙여 응답 생성 */
     public static WorkOrderResponse of(WorkOrderModel workOrder, ItemModel item, LotSummary summary) {
@@ -31,6 +32,7 @@ public record WorkOrderResponse(
                 summary.lotCount(),
                 summary.completedLotCount(),
                 summary.goodQuantity(),
-                summary.progress());
+                summary.progress(),
+                summary.cancelled());
     }
 }

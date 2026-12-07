@@ -24,11 +24,11 @@ public interface LotRepository extends JpaRepository<LotModel, Long> {
     /** 번호로 LOT 조회 */
     Optional<LotModel> findByLotNumber(String lotNumber);
 
-    /** 공정에 있는 LOT 조회, 주어진 상태 제외, 식별자 오름차순 */
-    List<LotModel> findAllByProcessIdAndStatusNotOrderByIdAsc(Long processId, LotStatusEnum status);
+    /** 공정에 있는 주어진 상태의 LOT 조회, 식별자 오름차순 */
+    List<LotModel> findAllByProcessIdAndStatusInOrderByIdAsc(Long processId, Collection<LotStatusEnum> statuses);
 
-    /** 주어진 상태가 아닌 LOT 전체 조회 */
-    List<LotModel> findAllByStatusNot(LotStatusEnum status);
+    /** 주어진 상태의 LOT 전체 조회 */
+    List<LotModel> findAllByStatusIn(Collection<LotStatusEnum> statuses);
 
     /** 최근 만든 LOT 100건 조회 */
     List<LotModel> findTop100ByOrderByIdDesc();

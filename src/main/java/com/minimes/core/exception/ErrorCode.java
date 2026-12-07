@@ -19,6 +19,7 @@ public enum ErrorCode {
     STOCK_NOT_FOUND(ErrorType.NOT_FOUND, "재고를 찾을 수 없습니다."),
     QUALITY_SPEC_NOT_FOUND(ErrorType.NOT_FOUND, "품질 기준을 찾을 수 없습니다."),
     LOT_NOT_FOUND(ErrorType.NOT_FOUND, "LOT을 찾을 수 없습니다."),
+    WORK_ORDER_NOT_FOUND(ErrorType.NOT_FOUND, "작업지시를 찾을 수 없습니다."),
 
     INVALID_LOT_TRANSITION(ErrorType.CONFLICT, "지금 상태의 LOT에는 할 수 없는 작업입니다."),
     INSUFFICIENT_STOCK(ErrorType.CONFLICT, "재고가 부족합니다."),

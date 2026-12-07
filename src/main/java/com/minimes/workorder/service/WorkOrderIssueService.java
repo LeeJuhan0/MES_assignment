@@ -10,6 +10,7 @@ import com.minimes.master.domain.ProcessModel;
 import com.minimes.master.repository.ItemRepository;
 import com.minimes.master.repository.ProcessRepository;
 import com.minimes.workorder.domain.WorkOrderModel;
+import com.minimes.workorder.dto.request.WorkOrderCancelRequest;
 import com.minimes.workorder.dto.request.WorkOrderCreateRequest;
 import com.minimes.workorder.dto.response.WorkOrderResponse;
 import com.minimes.workorder.repository.WorkOrderRepository;
@@ -21,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 작업지시 발행 유스케이스 */
+/** 작업지시 발행과 발행 취소 유스케이스 */
 @Service
 @RequiredArgsConstructor
 public class WorkOrderIssueService {
@@ -54,5 +55,21 @@ public class WorkOrderIssueService {
                 .toList();
         lots.forEach(lot -> lotHistoryRepository.save(LotHistoryModel.createCreated(lot, request.workerName(), now)));
         return WorkOrderResponse.of(workOrder, product, LotSummary.of(lots, processes));
+    }
+
+    /** 모든 LOT 이 첫 공정 대기일 때만 취소하고 취소 이력을 남긴다 */
+    @Transactional
+    public WorkOrderResponse cancel(Long workOrderId, WorkOrderCancelRequest request) {
+        WorkOrderModel workOrder = workOrderRepository.get(workOrderId);
+        List<ProcessModel> processes = processRepository.findAllByOrderBySequenceAsc();
+        List<LotModel> lots = lotRepository.findAllByWorkOrderIdInOrderByIdAsc(List.of(workOrderId));
+        Instant now = clock.instant();
+        lots.forEach(lot -> {
+            lot.cancel(processes.getFirst().getId());
+            lotRepository.saveOrConflict(lot);
+            lotHistoryRepository.save(LotHistoryModel.createCancelled(lot, request.workerName(), now));
+        });
+        return WorkOrderResponse.of(
+                workOrder, itemRepository.get(workOrder.getItemId()), LotSummary.of(lots, processes));
     }
 }

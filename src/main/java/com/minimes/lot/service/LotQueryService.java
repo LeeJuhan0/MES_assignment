@@ -44,7 +44,7 @@ public class LotQueryService {
         Routing routing = routing();
         Map<Long, ItemModel> items =
                 itemRepository.findAll().stream().collect(Collectors.toMap(ItemModel::getId, Function.identity()));
-        return lotRepository.findAllByProcessIdAndStatusNotOrderByIdAsc(processId, LotStatusEnum.COMPLETED).stream()
+        return lotRepository.findAllByProcessIdAndStatusInOrderByIdAsc(processId, LotStatusEnum.open()).stream()
                 .map(lot -> LotResponse.of(lot, items.get(lot.getItemId()), routing))
                 .toList();
     }
@@ -53,8 +53,7 @@ public class LotQueryService {
     @Transactional(readOnly = true)
     public List<LotCountResponse> getCounts() {
         return LotCountResponse.listOf(
-                processRepository.findAllByOrderBySequenceAsc(),
-                lotRepository.findAllByStatusNot(LotStatusEnum.COMPLETED));
+                processRepository.findAllByOrderBySequenceAsc(), lotRepository.findAllByStatusIn(LotStatusEnum.open()));
     }
 
     /** 최근 LOT 번호 조회, 최신순 100건 */
