@@ -1,8 +1,8 @@
 package com.minimes.lot.service;
 
 import com.minimes.inventory.repository.MaterialLotRepository;
-import com.minimes.lot.domain.LotMaterialInputModel;
-import com.minimes.lot.domain.LotModel;
+import com.minimes.lot.domain.LotEntity;
+import com.minimes.lot.domain.LotMaterialInputEntity;
 import com.minimes.lot.domain.LotStatusEnum;
 import com.minimes.lot.dto.response.LotCountResponse;
 import com.minimes.lot.dto.response.LotResponse;
@@ -11,7 +11,7 @@ import com.minimes.lot.repository.LotHistoryRepository;
 import com.minimes.lot.repository.LotInspectionRepository;
 import com.minimes.lot.repository.LotMaterialInputRepository;
 import com.minimes.lot.repository.LotRepository;
-import com.minimes.master.domain.ItemModel;
+import com.minimes.master.domain.ItemEntity;
 import com.minimes.master.domain.Routing;
 import com.minimes.master.repository.EquipmentRepository;
 import com.minimes.master.repository.ItemRepository;
@@ -42,8 +42,8 @@ public class LotQueryService {
     @Transactional(readOnly = true)
     public List<LotResponse> getLots(Long processId) {
         Routing routing = routing();
-        Map<Long, ItemModel> items =
-                itemRepository.findAll().stream().collect(Collectors.toMap(ItemModel::getId, Function.identity()));
+        Map<Long, ItemEntity> items =
+                itemRepository.findAll().stream().collect(Collectors.toMap(ItemEntity::getId, Function.identity()));
         return lotRepository.findAllByProcessIdAndStatusInOrderByIdAsc(processId, LotStatusEnum.open()).stream()
                 .map(lot -> LotResponse.of(lot, items.get(lot.getItemId()), routing))
                 .toList();
@@ -60,17 +60,17 @@ public class LotQueryService {
     @Transactional(readOnly = true)
     public List<String> getLotNumbers() {
         return lotRepository.findTop100ByOrderByIdDesc().stream()
-                .map(LotModel::getLotNumber)
+                .map(LotEntity::getLotNumber)
                 .toList();
     }
 
     /** LOT 번호로 이력, 투입 원료, 검사 기록 추적 */
     @Transactional(readOnly = true)
     public LotTraceResponse trace(String lotNumber) {
-        LotModel lot = lotRepository.getByLotNumber(lotNumber.strip().toUpperCase());
-        List<LotMaterialInputModel> inputs = lotMaterialInputRepository.findAllByLotIdOrderByIdAsc(lot.getId());
+        LotEntity lot = lotRepository.getByLotNumber(lotNumber.strip().toUpperCase());
+        List<LotMaterialInputEntity> inputs = lotMaterialInputRepository.findAllByLotIdOrderByIdAsc(lot.getId());
         List<Long> materialLotIds =
-                inputs.stream().map(LotMaterialInputModel::getMaterialLotId).toList();
+                inputs.stream().map(LotMaterialInputEntity::getMaterialLotId).toList();
         return LotTraceResponse.of(
                 lot,
                 itemRepository.findAll(),
