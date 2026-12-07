@@ -92,7 +92,7 @@ export function listWorkOrders(): WorkOrder[] {
     const own = lots.filter((l) => l.workOrderId === o.id)
     const done = own.filter((l) => l.status === 'COMPLETED')
     const steps = own.reduce((sum, l) => sum + (l.status === 'COMPLETED' ? 4 : (proc(l.processId)!.sequence - 1) + (l.status === 'IN_PROGRESS' ? 0.5 : 0)), 0)
-    return { id: o.id, orderNumber: o.orderNumber, itemName: item(o.itemId).name, quantity: o.quantity, dueDate: o.dueDate, createdAt: o.createdAt, lotCount: own.length, completedLotCount: done.length, goodQuantity: done.reduce((s, l) => s + l.quantity, 0), progress: own.length ? Math.round((steps / (own.length * 4)) * 100) : 0 }
+    return { id: o.id, orderNumber: o.orderNumber, itemName: item(o.itemId).name, quantity: o.quantity, dueDate: o.dueDate, createdAt: o.createdAt, lotCount: own.length, completedLotCount: done.length, goodQuantity: done.reduce((s, l) => s + l.quantity, 0), progress: own.length ? Math.round((steps / (own.length * 4)) * 100) : 0, cancelled: false }
   }).reverse()
 }
 export function createWorkOrder(itemId: number, quantity: number, dueDate: string, workerName: string) {

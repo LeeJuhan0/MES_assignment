@@ -4,8 +4,8 @@ import type { LotTrace } from '../api/types'
 import { Icon } from '../components/Icon'
 import { Button, Card, PageHead, StatusBadge, errorMessage, fmt, fmtTime, useLoad } from '../components/ui'
 
-const actionLabel = { CREATE: '생성', START: '시작', COMPLETE: '완료' }
-const dotClass = { CREATE: 'create', START: '', COMPLETE: 'done' }
+const actionLabel = { CREATE: '생성', START: '시작', COMPLETE: '완료', CANCEL: '취소' }
+const dotClass = { CREATE: 'create', START: '', COMPLETE: 'done', CANCEL: '' }
 
 export function LotHistoryPage() {
   const [numbers] = useLoad(getLotNumbers)

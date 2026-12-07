@@ -12,6 +12,7 @@ const statusLabel: Record<LotStatus, [string, string]> = {
   IN_PROGRESS: ['진행 중', 'progress'],
   HOLD: ['보류', 'hold'],
   COMPLETED: ['완료', 'done'],
+  CANCELLED: ['취소', 'scrap'],
   SCRAPPED: ['폐기', 'scrap'],
 }
 export function StatusBadge({ status }: { status: LotStatus }) {

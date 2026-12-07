@@ -61,6 +61,8 @@ export const getWorkOrders = () => list<WorkOrder>('/work-orders')
 export const checkMaterials = (itemId: number, quantity: number) => list<MaterialCheck>(`/work-orders/material-check?itemId=${itemId}&quantity=${quantity}`)
 export const createWorkOrder = (itemId: number, quantity: number, dueDate: string, workerName: string) =>
   request<WorkOrder>('/work-orders', { method: 'POST', body: JSON.stringify({ itemId, quantity, dueDate, workerName }) })
+export const cancelWorkOrder = (workOrderId: number, workerName: string) =>
+  request<WorkOrder>(`/work-orders/${workOrderId}/cancel`, { method: 'POST', body: JSON.stringify({ workerName }) })
 
 export const getLots = (processId: number) => list<Lot>(`/lots?processId=${processId}`)
 export const getLotCounts = () =>

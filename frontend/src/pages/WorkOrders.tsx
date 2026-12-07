@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { checkMaterials, connected, createWorkOrder, getItems, getWorkOrders } from '../api'
-import type { MaterialCheck } from '../api/types'
+import { cancelWorkOrder, checkMaterials, connected, createWorkOrder, getItems, getWorkOrders } from '../api'
+import type { MaterialCheck, WorkOrder } from '../api/types'
 import { Icon } from '../components/Icon'
 import { Button, Chip, Field, Modal, PageHead, ScoreBar, errorMessage, fmt, fmtTime, useLoad, useToast, useWorker } from '../components/ui'
 
@@ -40,6 +40,17 @@ export function WorkOrders() {
     }
   }
 
+  async function onCancel(order: WorkOrder) {
+    if (!window.confirm(`${order.orderNumber} 발행을 취소할까요?`)) return
+    try {
+      await cancelWorkOrder(order.id, worker)
+      toast('작업지시 발행을 취소했습니다', order.orderNumber)
+    } catch (e) {
+      toast('취소할 수 없습니다', errorMessage(e))
+    }
+    reload()
+  }
+
   return (
     <div className="page">
       <PageHead title="작업지시" desc="발행한 작업지시와 진행률" connected={connected.workOrders}>
@@ -48,7 +59,7 @@ export function WorkOrders() {
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>작업지시</th><th>품목</th><th className="right">수량</th><th>납기</th><th>LOT</th><th style={{ width: 220 }}>진행률</th></tr>
+            <tr><th>작업지시</th><th>품목</th><th className="right">수량</th><th>납기</th><th>LOT</th><th style={{ width: 220 }}>진행률</th><th></th></tr>
           </thead>
           <tbody>
             {orders?.map((o) => (
@@ -60,6 +71,10 @@ export function WorkOrders() {
                 <td className="num">{o.completedLotCount} / {o.lotCount}</td>
                 <td>
                   <div className="row"><div style={{ flex: 1 }}><ScoreBar value={o.progress} /></div><span className="label num" style={{ color: 'var(--blue500)', width: 40, textAlign: 'right' }}>{o.progress}%</span></div>
+                </td>
+                <td className="right">
+                  {o.cancelled && <Chip tone="red">취소됨</Chip>}
+                  {!o.cancelled && o.progress === 0 && <Button variant="tertiary" size="sm" onClick={() => onCancel(o)}>발행 취소</Button>}
                 </td>
               </tr>
             ))}
