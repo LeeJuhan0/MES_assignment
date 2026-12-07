@@ -10,15 +10,17 @@ export function Stocks() {
   const [histories, reloadHistories] = useLoad(() => getStockHistories(selected), [selected])
   const [open, setOpen] = useState(false)
   const [quantity, setQuantity] = useState('')
+  const [expiresOn, setExpiresOn] = useState('')
   const [error, setError] = useState('')
   const current = stocks?.find((s) => s.itemId === selected)
 
   async function onReceive() {
     try {
-      await receiveStock(selected, Number(quantity))
+      await receiveStock(selected, Number(quantity), expiresOn)
       toast(`${current?.itemName} 입고를 등록했습니다`, `${fmt(Number(quantity))}${current?.unit}`)
       setOpen(false)
       setQuantity('')
+      setExpiresOn('')
       setError('')
       reloadStocks()
       reloadHistories()
@@ -72,6 +74,9 @@ export function Stocks() {
           </Field>
           <Field label={`수량 (${current?.unit ?? ''})`} error={error}>
             <input className={`input ${error ? 'error' : ''}`} inputMode="numeric" placeholder="수량을 입력하세요" value={quantity} onChange={(e) => setQuantity(e.target.value)} autoFocus />
+          </Field>
+          <Field label="사용 기한 (선택)" help="사용 기한 순 품목은 기한이 빠른 원료 LOT 부터 투입합니다">
+            <input className="input" type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} />
           </Field>
           <div className="modal-actions">
             <Button variant="tertiary" onClick={() => setOpen(false)}>취소</Button>

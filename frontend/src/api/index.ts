@@ -54,8 +54,8 @@ export const getEquipments = () => list<Equipment>('/equipments')
 export const getStocks = () => list<Stock>('/stocks')
 export const getStockHistories = (itemId: number) =>
   list<StockHistory>(`/stocks/${itemId}/histories`).then((items) => items.map((h) => ({ ...h, reason: REASON_LABEL[h.reason] ?? h.reason })))
-export const receiveStock = (itemId: number, quantity: number) =>
-  request<Stock>(`/stocks/${itemId}/receipts`, { method: 'POST', body: JSON.stringify({ quantity }) })
+export const receiveStock = (itemId: number, quantity: number, expiresOn?: string) =>
+  request<Stock>(`/stocks/${itemId}/receipts`, { method: 'POST', body: JSON.stringify({ quantity, expiresOn: expiresOn || undefined }) })
 
 export const getWorkOrders = () => list<WorkOrder>('/work-orders')
 export const checkMaterials = (itemId: number, quantity: number) => list<MaterialCheck>(`/work-orders/material-check?itemId=${itemId}&quantity=${quantity}`)
