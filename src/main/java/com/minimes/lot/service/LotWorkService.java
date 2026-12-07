@@ -9,13 +9,10 @@ import com.minimes.inventory.repository.MaterialLotRepository;
 import com.minimes.inventory.repository.StockHistoryRepository;
 import com.minimes.inventory.repository.StockRepository;
 import com.minimes.lot.domain.LotEntity;
-import com.minimes.lot.domain.LotHistoryEntity;
 import com.minimes.lot.domain.LotMaterialInputEntity;
 import com.minimes.lot.dto.request.LotCompleteRequest;
 import com.minimes.lot.dto.request.LotStartRequest;
 import com.minimes.lot.dto.response.LotResponse;
-import com.minimes.lot.repository.LotHistoryRepository;
-import com.minimes.lot.repository.LotInspectionRepository;
 import com.minimes.lot.repository.LotMaterialInputRepository;
 import com.minimes.lot.repository.LotRepository;
 import com.minimes.master.domain.ItemEntity;
@@ -40,9 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class LotWorkService {
 
     private final LotRepository lotRepository;
-    private final LotHistoryRepository lotHistoryRepository;
     private final LotMaterialInputRepository lotMaterialInputRepository;
-    private final LotInspectionRepository lotInspectionRepository;
     private final StockRepository stockRepository;
     private final StockHistoryRepository stockHistoryRepository;
     private final MaterialLotRepository materialLotRepository;
@@ -62,9 +57,8 @@ public class LotWorkService {
         routing.verifyEquipment(lot.getProcessId(), request.equipmentId());
 
         Instant now = clock.instant();
-        lot.start(request.equipmentId(), now);
+        lot.start(request.equipmentId(), request.workerName(), now);
         lotRepository.saveOrConflict(lot);
-        lotHistoryRepository.save(LotHistoryEntity.createStarted(lot, request.workerName(), now));
         Recipe.of(bomRepository.findAllByProductItemId(lot.getItemId()), itemRepository.findAll())
                 .requirementsAt(lot.getProcessId(), lot.getQuantity())
                 .forEach(requirement -> consume(lot, requirement, request.workerName(), now));
@@ -80,12 +74,10 @@ public class LotWorkService {
         Routing routing = routing();
         ProcessEntity current = routing.process(lot.getProcessId());
         Instant now = clock.instant();
-        lotHistoryRepository.save(LotHistoryEntity.createCompleted(
-                lot, request.workerName(), request.goodQuantity(), request.defectQuantity(), now));
         Long nextProcessId = inspect(lot, current, request, now)
                 ? routing.next(current).map(ProcessEntity::getId).orElse(null)
                 : routing.rework().getId();
-        lot.complete(request.goodQuantity(), nextProcessId);
+        lot.complete(request.goodQuantity(), request.defectQuantity(), nextProcessId, request.workerName(), now);
         lotRepository.saveOrConflict(lot);
         if (nextProcessId == null && request.goodQuantity() > 0) {
             stockRepository.increaseOrThrow(lot.getItemId(), request.goodQuantity(), now);
@@ -130,11 +122,12 @@ public class LotWorkService {
         if (!request.hasInspectionValues()) {
             throw new ClientErrorException(ClientErrorCode.INSPECTION_VALUE_REQUIRED);
         }
-        boolean passed = qualitySpecRepository
-                .getByItemId(lot.getItemId())
-                .accepts(request.viscosity(), request.colorDifference());
-        lotInspectionRepository.save(request.toInspection(lot.getId(), passed, now));
-        return passed;
+        return lot.inspect(
+                qualitySpecRepository.getByItemId(lot.getItemId()),
+                request.viscosity(),
+                request.colorDifference(),
+                request.workerName(),
+                now);
     }
 
     private Routing routing() {

@@ -1,9 +1,7 @@
 package com.minimes.workorder.service;
 
 import com.minimes.lot.domain.LotEntity;
-import com.minimes.lot.domain.LotHistoryEntity;
 import com.minimes.lot.domain.LotSummary;
-import com.minimes.lot.repository.LotHistoryRepository;
 import com.minimes.lot.repository.LotRepository;
 import com.minimes.master.domain.ItemEntity;
 import com.minimes.master.domain.ProcessEntity;
@@ -29,7 +27,6 @@ public class WorkOrderIssueService {
 
     private final WorkOrderRepository workOrderRepository;
     private final LotRepository lotRepository;
-    private final LotHistoryRepository lotHistoryRepository;
     private final ItemRepository itemRepository;
     private final ProcessRepository processRepository;
     private final Clock clock;
@@ -51,9 +48,10 @@ public class WorkOrderIssueService {
                         workOrder.getOrderNumber(),
                         product.getId(),
                         lotQuantity,
-                        processes.getFirst().getId())))
+                        processes.getFirst().getId(),
+                        request.workerName(),
+                        now)))
                 .toList();
-        lots.forEach(lot -> lotHistoryRepository.save(LotHistoryEntity.createCreated(lot, request.workerName(), now)));
         return WorkOrderResponse.of(workOrder, product, LotSummary.of(lots, processes));
     }
 
@@ -65,9 +63,8 @@ public class WorkOrderIssueService {
         List<LotEntity> lots = lotRepository.findAllByWorkOrderIdInOrderByIdAsc(List.of(workOrderId));
         Instant now = clock.instant();
         lots.forEach(lot -> {
-            lot.cancel(processes.getFirst().getId());
+            lot.cancel(processes.getFirst().getId(), request.workerName(), now);
             lotRepository.saveOrConflict(lot);
-            lotHistoryRepository.save(LotHistoryEntity.createCancelled(lot, request.workerName(), now));
         });
         return WorkOrderResponse.of(
                 workOrder, itemRepository.get(workOrder.getItemId()), LotSummary.of(lots, processes));
