@@ -1,17 +1,17 @@
 package com.minimes.workorder.service;
 
 import com.minimes.inventory.repository.StockRepository;
-import com.minimes.lot.domain.LotModel;
+import com.minimes.lot.domain.LotEntity;
 import com.minimes.lot.domain.LotSummary;
 import com.minimes.lot.repository.LotRepository;
-import com.minimes.master.domain.ItemModel;
+import com.minimes.master.domain.ItemEntity;
 import com.minimes.master.domain.MaterialRequirement;
-import com.minimes.master.domain.ProcessModel;
+import com.minimes.master.domain.ProcessEntity;
 import com.minimes.master.domain.Recipe;
 import com.minimes.master.repository.BomRepository;
 import com.minimes.master.repository.ItemRepository;
 import com.minimes.master.repository.ProcessRepository;
-import com.minimes.workorder.domain.WorkOrderModel;
+import com.minimes.workorder.domain.WorkOrderEntity;
 import com.minimes.workorder.dto.response.MaterialCheckResponse;
 import com.minimes.workorder.dto.response.WorkOrderResponse;
 import com.minimes.workorder.repository.WorkOrderRepository;
@@ -39,16 +39,16 @@ public class WorkOrderQueryService {
     /** 작업지시 목록과 LOT 집계 조회, 최근 발행 순 */
     @Transactional(readOnly = true)
     public List<WorkOrderResponse> getWorkOrders() {
-        List<WorkOrderModel> workOrders = workOrderRepository.findAllByOrderByIdDesc();
-        Map<Long, ItemModel> items =
-                itemRepository.findAll().stream().collect(Collectors.toMap(ItemModel::getId, Function.identity()));
-        List<ProcessModel> processes = processRepository.findAllByOrderBySequenceAsc();
-        Map<Long, List<LotModel>> lots =
+        List<WorkOrderEntity> workOrders = workOrderRepository.findAllByOrderByIdDesc();
+        Map<Long, ItemEntity> items =
+                itemRepository.findAll().stream().collect(Collectors.toMap(ItemEntity::getId, Function.identity()));
+        List<ProcessEntity> processes = processRepository.findAllByOrderBySequenceAsc();
+        Map<Long, List<LotEntity>> lots =
                 lotRepository
                         .findAllByWorkOrderIdInOrderByIdAsc(
-                                workOrders.stream().map(WorkOrderModel::getId).toList())
+                                workOrders.stream().map(WorkOrderEntity::getId).toList())
                         .stream()
-                        .collect(Collectors.groupingBy(LotModel::getWorkOrderId));
+                        .collect(Collectors.groupingBy(LotEntity::getWorkOrderId));
         return workOrders.stream()
                 .map(workOrder -> WorkOrderResponse.of(
                         workOrder,
@@ -60,9 +60,9 @@ public class WorkOrderQueryService {
     /** 발행 수량에 필요한 자재를 자재별로 합쳐 현재고와 비교, 자재 식별자 오름차순 */
     @Transactional(readOnly = true)
     public List<MaterialCheckResponse> checkMaterials(Long itemId, Integer quantity) {
-        WorkOrderModel.verifyQuantity(quantity);
-        ItemModel product = itemRepository.getProduct(itemId);
-        Map<ItemModel, Long> required = Recipe.of(
+        WorkOrderEntity.verifyQuantity(quantity);
+        ItemEntity product = itemRepository.getProduct(itemId);
+        Map<ItemEntity, Long> required = Recipe.of(
                         bomRepository.findAllByProductItemId(product.getId()), itemRepository.findAll())
                 .requirements(quantity)
                 .stream()

@@ -1,15 +1,15 @@
 package com.minimes.workorder.service;
 
-import com.minimes.lot.domain.LotHistoryModel;
-import com.minimes.lot.domain.LotModel;
+import com.minimes.lot.domain.LotEntity;
+import com.minimes.lot.domain.LotHistoryEntity;
 import com.minimes.lot.domain.LotSummary;
 import com.minimes.lot.repository.LotHistoryRepository;
 import com.minimes.lot.repository.LotRepository;
-import com.minimes.master.domain.ItemModel;
-import com.minimes.master.domain.ProcessModel;
+import com.minimes.master.domain.ItemEntity;
+import com.minimes.master.domain.ProcessEntity;
 import com.minimes.master.repository.ItemRepository;
 import com.minimes.master.repository.ProcessRepository;
-import com.minimes.workorder.domain.WorkOrderModel;
+import com.minimes.workorder.domain.WorkOrderEntity;
 import com.minimes.workorder.dto.request.WorkOrderCancelRequest;
 import com.minimes.workorder.dto.request.WorkOrderCreateRequest;
 import com.minimes.workorder.dto.response.WorkOrderResponse;
@@ -37,37 +37,37 @@ public class WorkOrderIssueService {
     /** 작업지시를 만들고 LOT 크기로 나눈 첫 공정 대기 LOT 과 생성 이력을 한 트랜잭션으로 */
     @Transactional
     public WorkOrderResponse create(WorkOrderCreateRequest request) {
-        WorkOrderModel.verifyQuantity(request.quantity());
-        ItemModel product = itemRepository.getProduct(request.itemId());
-        List<ProcessModel> processes = processRepository.findAllByOrderBySequenceAsc();
+        WorkOrderEntity.verifyQuantity(request.quantity());
+        ItemEntity product = itemRepository.getProduct(request.itemId());
+        List<ProcessEntity> processes = processRepository.findAllByOrderBySequenceAsc();
         Instant now = clock.instant();
         LocalDate today = LocalDate.now(clock);
-        WorkOrderModel workOrder = workOrderRepository.save(
-                request.toWorkOrder(WorkOrderModel.numberOf(today, workOrderRepository.nextNumber()), now));
-        List<LotModel> lots = product.splitIntoLots(request.quantity()).stream()
-                .map(lotQuantity -> lotRepository.save(LotModel.create(
-                        LotModel.numberOf(today, lotRepository.nextNumber()),
+        WorkOrderEntity workOrder = workOrderRepository.save(
+                request.toWorkOrder(WorkOrderEntity.numberOf(today, workOrderRepository.nextNumber()), now));
+        List<LotEntity> lots = product.splitIntoLots(request.quantity()).stream()
+                .map(lotQuantity -> lotRepository.save(LotEntity.create(
+                        LotEntity.numberOf(today, lotRepository.nextNumber()),
                         workOrder.getId(),
                         workOrder.getOrderNumber(),
                         product.getId(),
                         lotQuantity,
                         processes.getFirst().getId())))
                 .toList();
-        lots.forEach(lot -> lotHistoryRepository.save(LotHistoryModel.createCreated(lot, request.workerName(), now)));
+        lots.forEach(lot -> lotHistoryRepository.save(LotHistoryEntity.createCreated(lot, request.workerName(), now)));
         return WorkOrderResponse.of(workOrder, product, LotSummary.of(lots, processes));
     }
 
     /** 모든 LOT 이 첫 공정 대기일 때만 취소하고 취소 이력을 남긴다 */
     @Transactional
     public WorkOrderResponse cancel(Long workOrderId, WorkOrderCancelRequest request) {
-        WorkOrderModel workOrder = workOrderRepository.get(workOrderId);
-        List<ProcessModel> processes = processRepository.findAllByOrderBySequenceAsc();
-        List<LotModel> lots = lotRepository.findAllByWorkOrderIdInOrderByIdAsc(List.of(workOrderId));
+        WorkOrderEntity workOrder = workOrderRepository.get(workOrderId);
+        List<ProcessEntity> processes = processRepository.findAllByOrderBySequenceAsc();
+        List<LotEntity> lots = lotRepository.findAllByWorkOrderIdInOrderByIdAsc(List.of(workOrderId));
         Instant now = clock.instant();
         lots.forEach(lot -> {
             lot.cancel(processes.getFirst().getId());
             lotRepository.saveOrConflict(lot);
-            lotHistoryRepository.save(LotHistoryModel.createCancelled(lot, request.workerName(), now));
+            lotHistoryRepository.save(LotHistoryEntity.createCancelled(lot, request.workerName(), now));
         });
         return WorkOrderResponse.of(
                 workOrder, itemRepository.get(workOrder.getItemId()), LotSummary.of(lots, processes));

@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "work_order")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkOrderModel {
+public class WorkOrderEntity {
 
     private static final int MAX_QUANTITY = 100_000;
 
@@ -56,10 +56,10 @@ public class WorkOrderModel {
     }
 
     /** 작업지시 생성 */
-    public static WorkOrderModel create(
+    public static WorkOrderEntity create(
             String orderNumber, Long itemId, Integer quantity, LocalDate dueDate, Instant createdAt) {
         verifyQuantity(quantity);
-        WorkOrderModel workOrder = new WorkOrderModel();
+        WorkOrderEntity workOrder = new WorkOrderEntity();
         workOrder.orderNumber = orderNumber;
         workOrder.itemId = itemId;
         workOrder.quantity = quantity;

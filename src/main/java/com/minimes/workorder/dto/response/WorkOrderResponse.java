@@ -1,8 +1,8 @@
 package com.minimes.workorder.dto.response;
 
 import com.minimes.lot.domain.LotSummary;
-import com.minimes.master.domain.ItemModel;
-import com.minimes.workorder.domain.WorkOrderModel;
+import com.minimes.master.domain.ItemEntity;
+import com.minimes.workorder.domain.WorkOrderEntity;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -21,7 +21,7 @@ public record WorkOrderResponse(
         boolean cancelled) {
 
     /** 작업지시에 품목과 LOT 집계를 붙여 응답 생성 */
-    public static WorkOrderResponse of(WorkOrderModel workOrder, ItemModel item, LotSummary summary) {
+    public static WorkOrderResponse of(WorkOrderEntity workOrder, ItemEntity item, LotSummary summary) {
         return new WorkOrderResponse(
                 workOrder.getId(),
                 workOrder.getOrderNumber(),
