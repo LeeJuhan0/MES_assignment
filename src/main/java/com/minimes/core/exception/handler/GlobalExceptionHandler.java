@@ -1,5 +1,11 @@
-package com.minimes.core.exception;
+package com.minimes.core.exception.handler;
 
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.ServerErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
+import com.minimes.core.exception.code.ErrorCode;
+import com.minimes.core.exception.code.ErrorType;
+import com.minimes.core.exception.code.ServerErrorCode;
 import com.minimes.core.response.ApiResponse;
 import com.minimes.core.response.ErrorBody;
 import java.util.List;
@@ -20,9 +26,17 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    /** 도메인 예외, 에러 코드의 종류로 상태를 정한다 */
-    @ExceptionHandler(DomainException.class)
-    public ResponseEntity<ApiResponse<Void>> handleDomain(DomainException e) {
+    /** 요청이나 상태가 원인인 예외, 경고 로그만 남긴다 */
+    @ExceptionHandler(ClientErrorException.class)
+    public ResponseEntity<ApiResponse<Void>> handleClientError(ClientErrorException e) {
+        log.warn("[{}] {}", e.getErrorCode().name(), e.getMessage());
+        return respond(e.getErrorCode(), e.getDetails());
+    }
+
+    /** 서버가 원인인 예외, 원인과 함께 오류 로그를 남긴다 */
+    @ExceptionHandler(ServerErrorException.class)
+    public ResponseEntity<ApiResponse<Void>> handleServerError(ServerErrorException e) {
+        log.error("[{}] {}", e.getErrorCode().name(), e.getMessage(), e);
         return respond(e.getErrorCode(), e.getDetails());
     }
 
@@ -33,7 +47,7 @@ public class GlobalExceptionHandler {
                 .<Object>map(
                         error -> Map.of("field", error.getField(), "reason", String.valueOf(error.getDefaultMessage())))
                 .toList();
-        return respond(ErrorCode.VALIDATION_FAILED, details);
+        return respond(ClientErrorCode.VALIDATION_FAILED, details);
     }
 
     /** 읽을 수 없는 본문, 형식이 다른 값, 누락된 쿼리 */
@@ -43,20 +57,20 @@ public class GlobalExceptionHandler {
         MissingServletRequestParameterException.class
     })
     public ResponseEntity<ApiResponse<Void>> handleUnreadable(Exception e) {
-        return respond(ErrorCode.VALIDATION_FAILED, List.of());
+        return respond(ClientErrorCode.VALIDATION_FAILED, List.of());
     }
 
     /** 없는 경로 */
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotFound(NoResourceFoundException e) {
-        return respond(ErrorCode.NOT_FOUND, List.of());
+        return respond(ClientErrorCode.NOT_FOUND, List.of());
     }
 
     /** 처리하지 못한 예외, 로그 남기고 500 */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleUnknown(Exception e) {
         log.error("처리하지 못한 예외", e);
-        return respond(ErrorCode.INTERNAL_ERROR, List.of());
+        return respond(ServerErrorCode.INTERNAL_ERROR, List.of());
     }
 
     private ResponseEntity<ApiResponse<Void>> respond(ErrorCode code, List<Object> details) {
