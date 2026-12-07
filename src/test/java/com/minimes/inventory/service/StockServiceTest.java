@@ -8,8 +8,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import com.minimes.inventory.domain.MaterialLotEntity;
 import com.minimes.inventory.domain.StockEntity;
 import com.minimes.inventory.domain.StockFixture;
@@ -88,8 +88,8 @@ class StockServiceTest {
         given(itemRepository.get(1L)).willReturn(ItemFixture.resin());
 
         assertThatThrownBy(() -> stockService.receive(1L, new StockReceiptRequest(0L, null)))
-                .isInstanceOf(DomainException.class)
-                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_QUANTITY);
+                .isInstanceOf(ClientErrorException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ClientErrorCode.INVALID_QUANTITY);
 
         verify(stockRepository, never()).increaseOrThrow(1L, 0L, NOW);
         verifyNoInteractions(stockHistoryRepository, materialLotRepository);
@@ -100,8 +100,8 @@ class StockServiceTest {
         given(itemRepository.get(3L)).willReturn(ItemFixture.paintWhite());
 
         assertThatThrownBy(() -> stockService.receive(3L, new StockReceiptRequest(10L, null)))
-                .isInstanceOf(DomainException.class)
-                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.NOT_RECEIVABLE_ITEM);
+                .isInstanceOf(ClientErrorException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ClientErrorCode.NOT_RECEIVABLE_ITEM);
 
         verify(stockRepository, never()).increaseOrThrow(3L, 10L, NOW);
         verifyNoInteractions(stockHistoryRepository, materialLotRepository);

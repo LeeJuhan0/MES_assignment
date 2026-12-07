@@ -2,7 +2,7 @@ package com.minimes.lot.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.minimes.core.exception.DomainException;
+import com.minimes.core.exception.ClientErrorException;
 import com.minimes.inventory.dto.request.StockReceiptRequest;
 import com.minimes.inventory.service.StockService;
 import com.minimes.lot.dto.request.LotStartRequest;
@@ -84,7 +84,7 @@ class LotWorkServiceIntegrationTest extends IntegrationTestSupport {
         try {
             job.run();
             return "OK";
-        } catch (DomainException e) {
+        } catch (ClientErrorException e) {
             return e.getErrorCode().name();
         }
     }

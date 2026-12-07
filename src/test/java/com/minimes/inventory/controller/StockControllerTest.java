@@ -8,8 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.minimes.core.exception.DomainException;
-import com.minimes.core.exception.ErrorCode;
+import com.minimes.core.exception.ClientErrorException;
+import com.minimes.core.exception.code.ClientErrorCode;
 import com.minimes.inventory.domain.StockFixture;
 import com.minimes.inventory.domain.StockHistoryEntity;
 import com.minimes.inventory.domain.StockReasonEnum;
@@ -85,8 +85,8 @@ class StockControllerTest {
     @Test
     void 도메인_예외는_예외가_정한_상태와_코드로_내려준다() throws Exception {
         given(stockService.receive(1L, new StockReceiptRequest(0L, null)))
-                .willThrow(new DomainException(ErrorCode.INVALID_QUANTITY));
-        given(stockService.getHistories(999L)).willThrow(new DomainException(ErrorCode.ITEM_NOT_FOUND));
+                .willThrow(new ClientErrorException(ClientErrorCode.INVALID_QUANTITY));
+        given(stockService.getHistories(999L)).willThrow(new ClientErrorException(ClientErrorCode.ITEM_NOT_FOUND));
 
         mockMvc.perform(post("/api/v1/stocks/1/receipts")
                         .contentType(MediaType.APPLICATION_JSON)
