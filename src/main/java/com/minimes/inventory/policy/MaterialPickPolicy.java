@@ -1,6 +1,6 @@
 package com.minimes.inventory.policy;
 
-import com.minimes.inventory.domain.MaterialLotModel;
+import com.minimes.inventory.domain.MaterialLotEntity;
 import com.minimes.inventory.domain.MaterialLots;
 import com.minimes.master.domain.PickPolicyEnum;
 import java.util.List;
@@ -12,5 +12,5 @@ public interface MaterialPickPolicy {
     boolean supports(PickPolicyEnum pickPolicy);
 
     /** 꺼낼 순서로 정렬 */
-    MaterialLots arrange(List<MaterialLotModel> materialLots);
+    MaterialLots arrange(List<MaterialLotEntity> materialLots);
 }

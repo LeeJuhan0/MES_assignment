@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "stock_history")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class StockHistoryModel {
+public class StockHistoryEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -46,8 +46,8 @@ public class StockHistoryModel {
     private Instant occurredAt;
 
     /** LOT 과 무관한 변동 이력 생성 */
-    public static StockHistoryModel create(Long itemId, Long delta, StockReasonEnum reason, Instant occurredAt) {
-        StockHistoryModel history = new StockHistoryModel();
+    public static StockHistoryEntity create(Long itemId, Long delta, StockReasonEnum reason, Instant occurredAt) {
+        StockHistoryEntity history = new StockHistoryEntity();
         history.itemId = itemId;
         history.delta = delta;
         history.reason = reason;
@@ -56,7 +56,7 @@ public class StockHistoryModel {
     }
 
     /** 입고 이력 생성, 수량은 1 이상 */
-    public static StockHistoryModel createReceipt(Long itemId, Long quantity, Instant occurredAt) {
+    public static StockHistoryEntity createReceipt(Long itemId, Long quantity, Instant occurredAt) {
         if (quantity < 1) {
             throw new DomainException(ErrorCode.INVALID_QUANTITY);
         }
@@ -64,9 +64,9 @@ public class StockHistoryModel {
     }
 
     /** LOT 에 따른 변동 이력 생성 */
-    public static StockHistoryModel createForLot(
+    public static StockHistoryEntity createForLot(
             Long itemId, Long delta, StockReasonEnum reason, Long lotId, String lotNumber, Instant occurredAt) {
-        StockHistoryModel history = create(itemId, delta, reason, occurredAt);
+        StockHistoryEntity history = create(itemId, delta, reason, occurredAt);
         history.lotId = lotId;
         history.lotNumber = lotNumber;
         return history;

@@ -1,6 +1,6 @@
 package com.minimes.inventory.policy;
 
-import com.minimes.inventory.domain.MaterialLotModel;
+import com.minimes.inventory.domain.MaterialLotEntity;
 import com.minimes.inventory.domain.MaterialLots;
 import com.minimes.master.domain.PickPolicyEnum;
 import java.util.Comparator;
@@ -15,11 +15,11 @@ public class FefoPickPolicy implements MaterialPickPolicy {
     }
 
     @Override
-    public MaterialLots arrange(List<MaterialLotModel> materialLots) {
+    public MaterialLots arrange(List<MaterialLotEntity> materialLots) {
         return new MaterialLots(materialLots.stream()
                 .sorted(Comparator.comparing(
-                                MaterialLotModel::getExpiresOn, Comparator.nullsLast(Comparator.naturalOrder()))
-                        .thenComparing(MaterialLotModel::getId))
+                                MaterialLotEntity::getExpiresOn, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(MaterialLotEntity::getId))
                 .toList());
     }
 }

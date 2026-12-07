@@ -1,6 +1,6 @@
 package com.minimes.inventory.dto.response;
 
-import com.minimes.inventory.domain.StockHistoryModel;
+import com.minimes.inventory.domain.StockHistoryEntity;
 import com.minimes.inventory.domain.StockReasonEnum;
 import java.time.Instant;
 
@@ -9,7 +9,7 @@ public record StockHistoryResponse(
         Long id, Long itemId, Long delta, StockReasonEnum reason, String lotNumber, Instant occurredAt) {
 
     /** 엔티티에서 응답 생성 */
-    public static StockHistoryResponse from(StockHistoryModel history) {
+    public static StockHistoryResponse from(StockHistoryEntity history) {
         return new StockHistoryResponse(
                 history.getId(),
                 history.getItemId(),

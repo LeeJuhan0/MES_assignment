@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "material_lot")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class MaterialLotModel {
+public class MaterialLotEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,9 +48,9 @@ public class MaterialLotModel {
     }
 
     /** 입고 수량 전부가 남은 원료 LOT 생성 */
-    public static MaterialLotModel create(
+    public static MaterialLotEntity create(
             String lotNumber, Long itemId, Long quantity, Instant receivedAt, LocalDate expiresOn) {
-        MaterialLotModel materialLot = new MaterialLotModel();
+        MaterialLotEntity materialLot = new MaterialLotEntity();
         materialLot.lotNumber = lotNumber;
         materialLot.itemId = itemId;
         materialLot.quantity = quantity;

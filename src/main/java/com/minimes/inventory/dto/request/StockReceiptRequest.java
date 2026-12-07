@@ -1,7 +1,7 @@
 package com.minimes.inventory.dto.request;
 
-import com.minimes.inventory.domain.MaterialLotModel;
-import com.minimes.inventory.domain.StockHistoryModel;
+import com.minimes.inventory.domain.MaterialLotEntity;
+import com.minimes.inventory.domain.StockHistoryEntity;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -10,12 +10,12 @@ import java.time.LocalDate;
 public record StockReceiptRequest(@NotNull Long quantity, LocalDate expiresOn) {
 
     /** 입고 사유의 재고 변동 이력으로 변환 */
-    public StockHistoryModel toHistory(Long itemId, Instant receivedAt) {
-        return StockHistoryModel.createReceipt(itemId, quantity, receivedAt);
+    public StockHistoryEntity toHistory(Long itemId, Instant receivedAt) {
+        return StockHistoryEntity.createReceipt(itemId, quantity, receivedAt);
     }
 
     /** 입고 수량 전부가 남은 원료 LOT 으로 변환 */
-    public MaterialLotModel toMaterialLot(String lotNumber, Long itemId, Instant receivedAt) {
-        return MaterialLotModel.create(lotNumber, itemId, quantity, receivedAt, expiresOn);
+    public MaterialLotEntity toMaterialLot(String lotNumber, Long itemId, Instant receivedAt) {
+        return MaterialLotEntity.create(lotNumber, itemId, quantity, receivedAt, expiresOn);
     }
 }
