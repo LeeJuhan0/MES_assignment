@@ -6,6 +6,7 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/mes
       DB_USERNAME: mes
       DB_PASSWORD: mes_local
+      MES_DEMO_ENABLED: "true"
     ports:
       - "8080:8080"
     depends_on:

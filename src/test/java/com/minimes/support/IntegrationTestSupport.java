@@ -10,7 +10,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** 컨텍스트와 PostgreSQL 컨테이너를 공유하는 통합 테스트 기반 */
-@SpringBootTest
+@SpringBootTest(properties = "mes.demo.enabled=true")
 @AutoConfigureMockMvc
 public abstract class IntegrationTestSupport {
 

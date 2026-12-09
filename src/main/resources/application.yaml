@@ -20,7 +20,7 @@ spring:
 
 mes:
   demo:
-    enabled: ${MES_DEMO_ENABLED:true}
+    enabled: ${MES_DEMO_ENABLED:false}
 
 logging:
   pattern:
