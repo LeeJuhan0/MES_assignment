@@ -3,7 +3,7 @@ package com.minimes.lot.domain;
 import com.minimes.master.domain.ProcessEntity;
 import java.util.List;
 
-/** 작업지시 하나의 LOT 집계, LOT 수와 완료 수와 양품 합계와 진행률과 취소 여부 */
+/** 작업지시 하나의 LOT 집계, LOT 수와 끝난 수와 양품 합계와 진행률과 취소 여부 */
 public record LotSummary(int lotCount, int completedLotCount, int goodQuantity, int progress, boolean cancelled) {
 
     public static final LotSummary EMPTY = new LotSummary(0, 0, 0, 0, false);
@@ -13,9 +13,8 @@ public record LotSummary(int lotCount, int completedLotCount, int goodQuantity, 
         if (lots.isEmpty()) {
             return EMPTY;
         }
-        List<LotEntity> completed = lots.stream()
-                .filter(lot -> lot.getStatus() == LotStatusEnum.COMPLETED)
-                .toList();
+        List<LotEntity> completed =
+                lots.stream().filter(lot -> lot.getStatus().isFinished()).toList();
         int goodQuantity = completed.stream().mapToInt(LotEntity::getQuantity).sum();
         double steps =
                 lots.stream().mapToDouble(lot -> finishedSteps(lot, processes)).sum();
@@ -24,9 +23,9 @@ public record LotSummary(int lotCount, int completedLotCount, int goodQuantity, 
         return new LotSummary(lots.size(), completed.size(), goodQuantity, progress, cancelled);
     }
 
-    /** LOT 이 끝낸 공정 수, 진행 중인 공정은 0.5 */
+    /** LOT 이 끝낸 공정 수, 진행 중인 공정은 0.5, 완료와 폐기는 전체 */
     private static double finishedSteps(LotEntity lot, List<ProcessEntity> processes) {
-        if (lot.getStatus() == LotStatusEnum.COMPLETED) {
+        if (lot.getStatus().isFinished()) {
             return processes.size();
         }
         int sequence = processes.stream()

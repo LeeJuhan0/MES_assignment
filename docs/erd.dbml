@@ -14,7 +14,7 @@ Enum lot_status {
   COMPLETED   [note: '마지막 공정 완료']
   CANCELLED   [note: '시작 전 발행 취소']
   HOLD        [note: '보류, 1차 직후 추가']
-  SCRAPPED    [note: '폐기, 1차 직후 추가']
+  SCRAPPED    [note: '양품 없이 완료해 폐기']
 }
 
 Enum lot_action {

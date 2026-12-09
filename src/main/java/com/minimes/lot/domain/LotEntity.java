@@ -157,15 +157,19 @@ public class LotEntity {
         return inspection.isPassed();
     }
 
-    /** 수량을 확인하고 양품 수로 줄여 다음 공정 대기로, 다음 공정이 없으면 완료로 전이, 완료 이력 추가 */
+    /** 수량을 확인하고 양품 수로 줄여 다음 공정 대기로, 다음 공정이 없으면 완료로, 양품이 없으면 그 공정에서 폐기로 전이, 완료 이력 추가 */
     public void complete(
             int goodQuantity, int defectQuantity, Long nextProcessId, String workerName, Instant occurredAt) {
         verifyCompletable(goodQuantity, defectQuantity);
         histories.add(LotHistoryEntity.createCompleted(this, workerName, goodQuantity, defectQuantity, occurredAt));
         this.quantity = goodQuantity;
-        this.processId = nextProcessId;
         this.equipmentId = null;
         this.startedAt = null;
+        if (goodQuantity == 0) {
+            this.status = LotStatusEnum.SCRAPPED;
+            return;
+        }
+        this.processId = nextProcessId;
         this.status = nextProcessId == null ? LotStatusEnum.COMPLETED : LotStatusEnum.WAITING;
     }
 }
