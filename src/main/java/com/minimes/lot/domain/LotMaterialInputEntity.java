@@ -1,5 +1,6 @@
 package com.minimes.lot.domain;
 
+import com.minimes.core.domain.AggregateRoot;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -11,8 +12,9 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 제품 LOT 에 투입한 원료 LOT 기록 엔티티, 추가만 가능 */
+/** 제품 LOT 에 투입한 원료 LOT 기록 엔티티, 추가만 가능, 두 애그리거트를 잇는 독립 기록 */
 @Entity
+@AggregateRoot
 @Table(name = "lot_material_input")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

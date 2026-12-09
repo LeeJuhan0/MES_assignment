@@ -15,8 +15,12 @@ import com.minimes.inventory.domain.StockEntity;
 import com.minimes.inventory.domain.StockFixture;
 import com.minimes.inventory.dto.request.StockReceiptRequest;
 import com.minimes.inventory.dto.response.StockResponse;
+import com.minimes.inventory.policy.FefoPickPolicy;
+import com.minimes.inventory.policy.FifoPickPolicy;
+import com.minimes.inventory.policy.MaterialPickPolicies;
 import com.minimes.inventory.repository.MaterialLotRepository;
 import com.minimes.inventory.repository.StockHistoryRepository;
+import com.minimes.inventory.repository.StockLedger;
 import com.minimes.inventory.repository.StockRepository;
 import com.minimes.master.domain.ItemEntity;
 import com.minimes.master.domain.ItemFixture;
@@ -58,7 +62,11 @@ class StockServiceTest {
         stockService = new StockService(
                 stockRepository,
                 stockHistoryRepository,
-                materialLotRepository,
+                new StockLedger(
+                        stockRepository,
+                        stockHistoryRepository,
+                        materialLotRepository,
+                        new MaterialPickPolicies(List.of(new FifoPickPolicy(), new FefoPickPolicy()))),
                 itemRepository,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
