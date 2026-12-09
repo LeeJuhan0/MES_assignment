@@ -182,7 +182,7 @@
 | `dueDate` | string | 납기 |
 | `createdAt` | string | 발행 시각 |
 | `lotCount` | number | LOT 수 |
-| `completedLotCount` | number | 완료한 LOT 수 |
+| `completedLotCount` | number | 끝난 LOT 수, 완료와 폐기 |
 | `goodQuantity` | number | 완료한 LOT 의 양품 수 합계 |
 | `progress` | number | 진행률, 0 부터 100 |
 | `cancelled` | boolean | 발행을 취소했는지 |
@@ -275,7 +275,7 @@ LOT 을 내려주는 API 는 모두 이 형태를 쓴다.
 | `processId` | number, null | 현재 공정. 완료한 LOT 은 `null` |
 | `processCode` | string, null | 현재 공정 코드. 완료한 LOT 은 `null` |
 | `processName` | string | 현재 공정 이름. 완료한 LOT 은 `완료` |
-| `status` | string | `WAITING`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED` |
+| `status` | string | `WAITING`, `IN_PROGRESS`, `COMPLETED`, `SCRAPPED`, `CANCELLED` |
 | `equipmentName` | string, null | 작업 중인 설비 |
 | `startedAt` | string, null | 현재 공정 시작 시각 |
 
@@ -346,6 +346,7 @@ LOT 을 내려주는 API 는 모두 이 형태를 쓴다.
 2. LOT 의 수량은 양품 수로 바뀌고 다음 공정의 대기가 된다.
 3. 마지막 공정이면 LOT 은 완료가 되고 완제품 입고가 같은 트랜잭션에서 기록된다.
 4. 검사 공정은 측정값을 품목의 품질 기준과 비교해 검사 기록을 남긴다. 불합격이면 다음 공정이 아니라 조색 공정의 대기로 돌아간다.
+5. 양품이 0 이면 LOT 은 그 공정에서 `SCRAPPED` 가 되고 다음 공정으로 가지 않는다. 작업 화면 목록에서 빠지고 작업지시 진행률에서는 끝난 LOT 으로 센다.
 
 | 상태 | code | 경우 |
 |---|---|---|

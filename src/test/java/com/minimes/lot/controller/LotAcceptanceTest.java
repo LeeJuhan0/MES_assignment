@@ -212,6 +212,31 @@ class LotAcceptanceTest extends IntegrationTestSupport {
         issue(PAINT_WHITE, 500).andExpect(jsonPath("$.data.orderNumber").value("WO-" + today() + "-001"));
     }
 
+    @Test
+    void 전량_불량으로_완료하면_폐기_상태가_되고_다음_공정으로_가지_않는다() throws Exception {
+        receiveAll();
+        issue(PAINT_WHITE, 500);
+        start(1, 1).andExpect(status().isOk());
+
+        complete(1, 0, 500)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("SCRAPPED"))
+                .andExpect(jsonPath("$.data.quantity").value(0));
+
+        mockMvc.perform(get("/api/v1/lots?processId=1"))
+                .andExpect(jsonPath("$.data.items.length()").value(0));
+        mockMvc.perform(get("/api/v1/lots?processId=2"))
+                .andExpect(jsonPath("$.data.items.length()").value(0));
+        mockMvc.perform(get("/api/v1/work-orders"))
+                .andExpect(jsonPath("$.data.items[0].completedLotCount").value(1))
+                .andExpect(jsonPath("$.data.items[0].goodQuantity").value(0))
+                .andExpect(jsonPath("$.data.items[0].progress").value(100));
+        start(1, 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("INVALID_LOT_TRANSITION"));
+        assertThat(quantityOf(PAINT_WHITE)).isZero();
+    }
+
     private void receiveAll() throws Exception {
         receive(RESIN, 1000);
         receive(TIO2, 1000);
