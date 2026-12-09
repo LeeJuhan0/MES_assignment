@@ -1,10 +1,13 @@
 package com.minimes.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 
 import com.minimes.core.domain.AggregateRoot;
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.domain.JavaParameterizedType;
 import com.tngtech.archunit.core.domain.JavaType;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -22,8 +25,8 @@ import org.springframework.data.repository.CrudRepository;
 @AnalyzeClasses(packages = "com.minimes", importOptions = ImportOption.DoNotIncludeTests.class)
 class AggregateRulesTest {
 
-    // ponytail: 부모가 정해지지 않은 기록 둘은 검사에서 뺀다, 정해지면 루트로 표시하거나 부모로 옮기고 여기서 지운다
-    private static final Set<String> UNDECIDED = Set.of("StockHistoryRepository", "LotMaterialInputRepository");
+    private static final Set<String> STOCK_RECORD_REPOSITORIES =
+            Set.of("StockHistoryRepository", "MaterialLotRepository");
 
     @ArchTest
     static final ArchRule 쓰기_리포지토리는_애그리거트_루트에만_둔다 =
@@ -40,13 +43,30 @@ class AggregateRulesTest {
             .bePublic()
             .allowEmptyShould(true);
 
+    @ArchTest
+    static final ArchRule 재고_쓰기는_StockLedger_만_한다 = noClasses()
+            .that()
+            .doNotHaveSimpleName("StockLedger")
+            .and()
+            .doNotHaveSimpleName("StockRepository")
+            .should()
+            .callMethodWhere(new DescribedPredicate<JavaMethodCall>("재고 쓰기 메서드") {
+                @Override
+                public boolean test(JavaMethodCall call) {
+                    String owner = call.getTargetOwner().getSimpleName();
+                    String name = call.getName();
+                    boolean changesStock = owner.equals("StockRepository")
+                            && (name.startsWith("increase") || name.startsWith("decrease"));
+                    boolean savesRecord = STOCK_RECORD_REPOSITORIES.contains(owner)
+                            && (name.startsWith("save") || name.startsWith("delete"));
+                    return changesStock || savesRecord;
+                }
+            });
+
     private static ArchCondition<JavaClass> manageOnlyAggregateRoots() {
         return new ArchCondition<>("애그리거트 루트만 관리한다") {
             @Override
             public void check(JavaClass repository, ConditionEvents events) {
-                if (UNDECIDED.contains(repository.getSimpleName())) {
-                    return;
-                }
                 for (JavaType type : repository.getInterfaces()) {
                     if (!(type instanceof JavaParameterizedType parameterized)) {
                         continue;

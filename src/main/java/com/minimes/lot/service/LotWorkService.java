@@ -2,12 +2,7 @@ package com.minimes.lot.service;
 
 import com.minimes.core.exception.ClientErrorException;
 import com.minimes.core.exception.code.ClientErrorCode;
-import com.minimes.inventory.domain.StockHistoryEntity;
-import com.minimes.inventory.domain.StockReasonEnum;
-import com.minimes.inventory.policy.MaterialPickPolicies;
-import com.minimes.inventory.repository.MaterialLotRepository;
-import com.minimes.inventory.repository.StockHistoryRepository;
-import com.minimes.inventory.repository.StockRepository;
+import com.minimes.inventory.repository.StockLedger;
 import com.minimes.lot.domain.LotEntity;
 import com.minimes.lot.domain.LotMaterialInputEntity;
 import com.minimes.lot.dto.request.LotCompleteRequest;
@@ -15,7 +10,6 @@ import com.minimes.lot.dto.request.LotStartRequest;
 import com.minimes.lot.dto.response.LotResponse;
 import com.minimes.lot.repository.LotMaterialInputRepository;
 import com.minimes.lot.repository.LotRepository;
-import com.minimes.master.domain.ItemEntity;
 import com.minimes.master.domain.MaterialRequirement;
 import com.minimes.master.domain.ProcessEntity;
 import com.minimes.master.domain.Recipe;
@@ -38,10 +32,7 @@ public class LotWorkService {
 
     private final LotRepository lotRepository;
     private final LotMaterialInputRepository lotMaterialInputRepository;
-    private final StockRepository stockRepository;
-    private final StockHistoryRepository stockHistoryRepository;
-    private final MaterialLotRepository materialLotRepository;
-    private final MaterialPickPolicies materialPickPolicies;
+    private final StockLedger stockLedger;
     private final ItemRepository itemRepository;
     private final ProcessRepository processRepository;
     private final EquipmentRepository equipmentRepository;
@@ -80,36 +71,15 @@ public class LotWorkService {
         lot.complete(request.goodQuantity(), request.defectQuantity(), nextProcessId, request.workerName(), now);
         lotRepository.saveOrConflict(lot);
         if (nextProcessId == null && request.goodQuantity() > 0) {
-            stockRepository.increaseOrThrow(lot.getItemId(), request.goodQuantity(), now);
-            stockHistoryRepository.save(StockHistoryEntity.createForLot(
-                    lot.getItemId(),
-                    (long) request.goodQuantity(),
-                    StockReasonEnum.PRODUCE,
-                    lot.getId(),
-                    lot.getLotNumber(),
-                    now));
+            stockLedger.produce(lot.getItemId(), request.goodQuantity(), lot.getId(), lot.getLotNumber(), now);
         }
         return LotResponse.of(lot, itemRepository.get(lot.getItemId()), routing);
     }
 
-    /** 자재 하나를 차감하고 품목의 선택 정책 순서로 원료 LOT 을 써서 투입 기록 추가 */
+    /** 자재 하나를 재고 장부로 차감하고 쓴 원료 LOT 마다 투입 기록 추가 */
     private void consume(LotEntity lot, MaterialRequirement requirement, String workerName, Instant now) {
-        ItemEntity material = requirement.material();
-        stockRepository.decreaseOrThrow(material, requirement.required(), now);
-        stockHistoryRepository.save(StockHistoryEntity.createForLot(
-                material.getId(),
-                -requirement.required(),
-                StockReasonEnum.CONSUME,
-                lot.getId(),
-                lot.getLotNumber(),
-                now));
-        // ponytail: 현재고 행 갱신이 같은 품목의 차감을 줄 세워서 원료 LOT 은 따로 잠그지 않음
-        materialPickPolicies
-                .arrange(
-                        material,
-                        materialLotRepository.findAllByItemIdAndRemainingQuantityGreaterThanOrderByIdAsc(
-                                material.getId(), 0L))
-                .allocate(requirement.required())
+        stockLedger
+                .consume(requirement.material(), requirement.required(), lot.getId(), lot.getLotNumber(), now)
                 .forEach(usage -> lotMaterialInputRepository.save(LotMaterialInputEntity.create(
                         lot, usage.materialLot().getId(), usage.quantity(), workerName, now)));
     }

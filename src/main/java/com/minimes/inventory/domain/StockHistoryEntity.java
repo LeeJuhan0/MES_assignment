@@ -1,5 +1,6 @@
 package com.minimes.inventory.domain;
 
+import com.minimes.core.domain.AggregateRoot;
 import com.minimes.core.exception.ClientErrorException;
 import com.minimes.core.exception.code.ClientErrorCode;
 import jakarta.persistence.Column;
@@ -15,8 +16,9 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 재고 변동 이력 엔티티, 추가만 가능 */
+/** 재고 변동 이력 엔티티, 추가만 가능한 독립 장부, StockLedger 만 저장한다 */
 @Entity
+@AggregateRoot
 @Table(name = "stock_history")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -45,30 +47,38 @@ public class StockHistoryEntity {
     @Column(nullable = false)
     private Instant occurredAt;
 
-    /** LOT 과 무관한 변동 이력 생성 */
-    public static StockHistoryEntity create(Long itemId, Long delta, StockReasonEnum reason, Instant occurredAt) {
-        StockHistoryEntity history = new StockHistoryEntity();
-        history.itemId = itemId;
-        history.delta = delta;
-        history.reason = reason;
-        history.occurredAt = occurredAt;
+    /** 입고 이력 생성, 수량은 1 이상 */
+    public static StockHistoryEntity createReceipt(Long itemId, long quantity, Instant occurredAt) {
+        return create(itemId, quantity, StockReasonEnum.RECEIPT, null, null, occurredAt);
+    }
+
+    /** 공정 투입 이력 생성, 수량만큼 줄어든 것으로 기록 */
+    public static StockHistoryEntity createConsumed(
+            Long itemId, long quantity, Long lotId, String lotNumber, Instant occurredAt) {
+        StockHistoryEntity history = create(itemId, quantity, StockReasonEnum.CONSUME, lotId, lotNumber, occurredAt);
+        history.delta = -quantity;
         return history;
     }
 
-    /** 입고 이력 생성, 수량은 1 이상 */
-    public static StockHistoryEntity createReceipt(Long itemId, Long quantity, Instant occurredAt) {
+    /** 완제품 입고 이력 생성 */
+    public static StockHistoryEntity createProduced(
+            Long itemId, long quantity, Long lotId, String lotNumber, Instant occurredAt) {
+        return create(itemId, quantity, StockReasonEnum.PRODUCE, lotId, lotNumber, occurredAt);
+    }
+
+    /** 수량이 1 이상일 때만 이력 생성, 부호는 사유에 따라 부르는 쪽이 정한다 */
+    private static StockHistoryEntity create(
+            Long itemId, long quantity, StockReasonEnum reason, Long lotId, String lotNumber, Instant occurredAt) {
         if (quantity < 1) {
             throw new ClientErrorException(ClientErrorCode.INVALID_QUANTITY);
         }
-        return create(itemId, quantity, StockReasonEnum.RECEIPT, occurredAt);
-    }
-
-    /** LOT 에 따른 변동 이력 생성 */
-    public static StockHistoryEntity createForLot(
-            Long itemId, Long delta, StockReasonEnum reason, Long lotId, String lotNumber, Instant occurredAt) {
-        StockHistoryEntity history = create(itemId, delta, reason, occurredAt);
+        StockHistoryEntity history = new StockHistoryEntity();
+        history.itemId = itemId;
+        history.delta = quantity;
+        history.reason = reason;
         history.lotId = lotId;
         history.lotNumber = lotNumber;
+        history.occurredAt = occurredAt;
         return history;
     }
 }

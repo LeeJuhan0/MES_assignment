@@ -1,17 +1,14 @@
 package com.minimes.inventory.service;
 
-import com.minimes.inventory.domain.MaterialLotEntity;
-import com.minimes.inventory.domain.StockHistoryEntity;
 import com.minimes.inventory.dto.request.StockReceiptRequest;
 import com.minimes.inventory.dto.response.StockHistoryResponse;
 import com.minimes.inventory.dto.response.StockResponse;
-import com.minimes.inventory.repository.MaterialLotRepository;
 import com.minimes.inventory.repository.StockHistoryRepository;
+import com.minimes.inventory.repository.StockLedger;
 import com.minimes.inventory.repository.StockRepository;
 import com.minimes.master.domain.ItemEntity;
 import com.minimes.master.repository.ItemRepository;
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +25,7 @@ public class StockService {
 
     private final StockRepository stockRepository;
     private final StockHistoryRepository stockHistoryRepository;
-    private final MaterialLotRepository materialLotRepository;
+    private final StockLedger stockLedger;
     private final ItemRepository itemRepository;
     private final Clock clock;
 
@@ -57,13 +54,7 @@ public class StockService {
         ItemEntity item = itemRepository.get(itemId);
         item.verifyReceivable();
 
-        Instant now = clock.instant();
-        StockHistoryEntity history = request.toHistory(itemId, now);
-        stockRepository.increaseOrThrow(itemId, request.quantity(), now);
-        stockHistoryRepository.save(history);
-
-        String lotNumber = MaterialLotEntity.numberOf(LocalDate.now(clock), materialLotRepository.nextNumber());
-        materialLotRepository.save(request.toMaterialLot(lotNumber, itemId, now));
+        stockLedger.receive(item, request.quantity(), request.expiresOn(), LocalDate.now(clock), clock.instant());
         return StockResponse.of(stockRepository.getByItemId(itemId), item);
     }
 }
